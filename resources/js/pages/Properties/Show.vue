@@ -5,8 +5,9 @@ import MaintenanceTaskList from '@/components/MaintenanceTaskList.vue';
 import PropertyFields, { type PropertyFormData } from '@/components/PropertyFields.vue';
 import SelectInput from '@/components/SelectInput.vue';
 import TextInput from '@/components/TextInput.vue';
+import WorkOrderList from '@/components/WorkOrderList.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { DocumentSummary, MaintenanceTaskSummary, Option } from '@/types';
+import type { DocumentSummary, MaintenanceTaskSummary, Option, WorkOrderSummary } from '@/types';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
@@ -40,9 +41,11 @@ const props = defineProps<{
         createAsset: boolean;
         createDocument: boolean;
         createMaintenancePlan: boolean;
+        createWorkOrder: boolean;
     };
     documents: DocumentSummary[];
     maintenanceTasks: MaintenanceTaskSummary[];
+    workOrders: WorkOrderSummary[];
     assets: {
         id: string;
         name: string;
@@ -281,6 +284,20 @@ function leave(): void {
                 :tasks="maintenanceTasks"
                 empty-text="Er is nog geen onderhoud gepland."
             />
+        </section>
+
+        <section v-if="workOrders.length > 0 || can.createWorkOrder" class="mt-8 max-w-3xl">
+            <div class="mb-3 flex items-center justify-between gap-3">
+                <h2 class="font-semibold">Werkorders</h2>
+                <Link
+                    v-if="can.createWorkOrder"
+                    :href="`${base}/work-orders/create`"
+                    class="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+                >
+                    Werkorder aanmaken
+                </Link>
+            </div>
+            <WorkOrderList :work-orders="workOrders" empty-text="Er zijn nog geen werkorders voor deze woning." />
         </section>
 
         <section class="mt-8 max-w-3xl">

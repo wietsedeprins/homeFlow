@@ -110,4 +110,13 @@ final class AuditEvent
     public const MAINTENANCE_TASK_COMPLETED = 'maintenance_task.completed';
 
     public const MAINTENANCE_TASK_CANCELLED = 'maintenance_task.cancelled';
+
+    // Work orders (Sprint 8, ADR 0012). Metadata: ids, statuses and changed field names only.
+    public const WORK_ORDER_CREATED = 'work_order.created';
+
+    public const WORK_ORDER_UPDATED = 'work_order.updated';
+
+    public const WORK_ORDER_ASSIGNED = 'work_order.assigned';
+
+    public const WORK_ORDER_STATUS_CHANGED = 'work_order.status_changed';
 }

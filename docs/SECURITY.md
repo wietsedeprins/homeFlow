@@ -56,6 +56,14 @@ van eigenaars en bewoners. Technici krijgen geen toegang via grants. Kindrecords
 leden, uitnodigingen, grants) gebruiken scoped route bindings. Mails met tokens worden
 versleuteld op de queue gezet en noemen het adres van de woning niet.
 
+**Stand Sprint 8 (ADR 0012):** een werkorder geeft nooit woningtoegang. Alleen een organisatie
+met een actieve grant *Bewerken* maakt werkorders aan. De toegewezen technicus ziet enkel die
+werkorder, met het adres, de gekoppelde installatie en de foto's van de werkorder; de woning- en
+installatiepagina's blijven 404. Opnieuw toewijzen, uit de organisatie vertrekken, de grant
+intrekken of de woning archiveren werkt bij de eerstvolgende request. Andere bedrijven op
+dezelfde woning zien elkaars werkorders niet. Eigenaars en bewoners zien geen interne notities en
+niet wie de technicus is. Het auditlog bevat geen titels, notities of verslagen.
+
 **Stand Sprint 3 (ADR 0007):**
 
 - Klanten zijn tenantdata.

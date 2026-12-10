@@ -239,8 +239,10 @@ Afwijking van het oorspronkelijke ontwerp: geen `asset_attribute_values` (EAV) m
 -   index (property_id, purged_at, archived_at), index asset_id
 
 Afwijking van het oorspronkelijke ontwerp: geen polymorfe tabel `document_entity_links` maar
-expliciete foreign keys per gekoppeld object (ADR 0009). Werkorders krijgen later een eigen
-nullable FK met dezelfde samengestelde constraint.
+expliciete foreign keys per gekoppeld object (ADR 0009).
+
+Sprint 8: `work_order_id` nullable, samengestelde FK (work_order_id, property_id) → work_orders
+(id, property_id), met index.
 
 Sprint 7: `maintenance_task_id` nullable, samengestelde FK (maintenance_task_id, property_id) →
 maintenance_tasks (id, property_id), met index.
@@ -280,41 +282,40 @@ Afwijking van het oorspronkelijke ontwerp: een plan hoort bij de woning en optio
 installatie (zodat ook "dakgoten reinigen" kan), datums zijn `date` in plaats van tijdstippen, en
 er is geen apart `recurrence_type`.
 
-### work_orders
+### work_orders *(Sprint 8, ADR 0012)*
 
 -   id UUID PK
--   reference
--   organization_id FK
--   property_id FK
--   asset_id nullable FK
--   customer_id nullable FK
--   created_by FK
--   status
--   priority
--   title
--   description
--   scheduled_at nullable
--   completed_at nullable
+-   organization_id FK organizations (`restrictOnDelete`), number (CHECK > 0); unique
+    (organization_id, number). Getoond als `WO-00012`
+-   property_id FK properties (`restrictOnDelete`)
+-   asset_id nullable; samengestelde FK (asset_id, property_id) → assets (id, property_id)
+-   title, description nullable
+-   status (`new`, `scheduled`, `in_progress`, `completed`, `cancelled`; CHECK), priority (`low`,
+    `normal`, `high`, `urgent`; CHECK)
+-   scheduled_on date nullable (CHECK: verplicht bij `scheduled`)
+-   assigned_to_user_id FK users nullable (hoogstens één technicus tegelijk)
+-   created_by_user_id, completed_by_user_id FK users nullable
+-   started_at, completed_at (CHECK: gevuld ⇔ `completed`), cancelled_at (CHECK: gevuld ⇔
+    `cancelled`), report nullable (verslag voor de eigenaar)
 -   timestamps
+-   unique (id, property_id) voor de FK vanuit documents; indexen (organization_id, status),
+    (assigned_to_user_id, status), (property_id, status), asset_id
 
-### work_order_assignments
+Afwijking van het oorspronkelijke ontwerp: geen `customer_id` (volgt later), datum zonder
+tijdstip, en geen aparte tabel `work_order_assignments`: de toewijzing staat op de werkorder en
+elke (her)toewijzing staat in `work_order_logs`.
 
--   id UUID PK
--   work_order_id FK
--   user_id FK
--   assigned_by FK
--   assigned_at
--   unassigned_at nullable
-
-### work_order_logs
+### work_order_logs *(Sprint 8, ADR 0012)*
 
 -   id UUID PK
--   work_order_id FK
--   actor_user_id FK
--   event_type
--   description
--   metadata JSONB nullable
--   created_at
+-   work_order_id FK work_orders (`restrictOnDelete`)
+-   user_id FK users nullable
+-   type (`created`, `updated`, `assigned`, `unassigned`, `status`, `note`, `document`; CHECK)
+-   from_status, to_status nullable, assigned_user_id FK users nullable
+-   body nullable (alleen bij `note`: interne notitie), changes JSON nullable (namen van gewijzigde
+    velden)
+-   created_at (append-only, geen updated_at)
+-   index (work_order_id, created_at)
 
 ### asset_qr_codes *(Sprint 6, ADR 0010)*
 

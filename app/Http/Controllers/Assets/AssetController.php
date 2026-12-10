@@ -7,9 +7,11 @@ use App\Domain\Assets\Actions\ArchiveAsset;
 use App\Domain\Assets\Actions\SaveAsset;
 use App\Domain\Assets\Enums\AssetStatus;
 use App\Domain\Documents\DocumentAccess;
+use App\Domain\WorkOrders\WorkOrderAccess;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Maintenance\MaintenanceController;
 use App\Http\Controllers\QrCodes\AssetQrCodeController;
+use App\Http\Controllers\WorkOrders\WorkOrderController;
 use App\Http\Requests\Assets\AssetRequest;
 use App\Models\Asset;
 use App\Models\AssetCategory;
@@ -50,7 +52,7 @@ class AssetController extends Controller
         return redirect()->route('properties.assets.show', [$property, $asset])->with('success', 'De installatie is toegevoegd.');
     }
 
-    public function show(Request $request, Property $property, Asset $asset, DocumentAccess $documents, PropertyAccess $access): Response
+    public function show(Request $request, Property $property, Asset $asset, DocumentAccess $documents, PropertyAccess $access, WorkOrderAccess $workOrders): Response
     {
         Gate::authorize('view', $asset);
         $user = $this->user($request);
@@ -92,7 +94,9 @@ class AssetController extends Controller
             // The QR code (and its token) only for whoever may manage it.
             'qrCode' => Gate::allows('manageQrCode', $asset) ? AssetQrCodeController::summary($asset) : null,
             'maintenanceTasks' => MaintenanceController::openTasks($property, $asset),
+            'workOrders' => WorkOrderController::forProperty($workOrders, $user, $property, $asset),
             'can' => [
+                'createWorkOrder' => $workOrders->canCreate($user, $property) && ! $asset->isArchived(),
                 'createMaintenancePlan' => $access->canEdit($user, $property) && ! $asset->isArchived(),
                 'manageQrCode' => Gate::allows('manageQrCode', $asset),
                 'issueQrCode' => Gate::allows('issueQrCode', $asset),

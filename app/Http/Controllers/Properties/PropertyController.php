@@ -16,8 +16,10 @@ use App\Domain\Properties\Actions\CreateProperty;
 use App\Domain\Properties\Actions\UpdateProperty;
 use App\Domain\Properties\Enums\PropertyRole;
 use App\Domain\Properties\Enums\PropertyType;
+use App\Domain\WorkOrders\WorkOrderAccess;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Maintenance\MaintenanceController;
+use App\Http\Controllers\WorkOrders\WorkOrderController;
 use App\Http\Requests\Properties\PropertyDetailsRequest;
 use App\Http\Requests\Properties\StorePropertyRequest;
 use App\Models\Asset;
@@ -47,6 +49,7 @@ class PropertyController extends Controller
         private readonly PropertyAccess $access,
         private readonly OrganizationContext $context,
         private readonly DocumentAccess $documents,
+        private readonly WorkOrderAccess $workOrders,
     ) {}
 
     public function index(Request $request): Response
@@ -204,6 +207,7 @@ class PropertyController extends Controller
                 'createAsset' => $this->access->canEdit($user, $property),
                 'createDocument' => $this->access->canEdit($user, $property),
                 'createMaintenancePlan' => $this->access->canEdit($user, $property),
+                'createWorkOrder' => $this->workOrders->canCreate($user, $property),
             ],
             'sharedVia' => $grant === null ? null : [
                 'organizationName' => $this->context->organization()?->name,
@@ -250,6 +254,7 @@ class PropertyController extends Controller
             ->all());
 
         $props['maintenanceTasks'] = MaintenanceController::openTasks($property);
+        $props['workOrders'] = WorkOrderController::forProperty($this->workOrders, $user, $property);
 
         return Inertia::render('Properties/Show', $props);
     }

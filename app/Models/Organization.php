@@ -49,6 +49,12 @@ class Organization extends Model
         return $this->hasMany(OrganizationMember::class);
     }
 
+    /** @return HasMany<WorkOrder, $this> */
+    public function workOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class);
+    }
+
     /** @return HasMany<OrganizationMember, $this> */
     public function activeMembers(): HasMany
     {

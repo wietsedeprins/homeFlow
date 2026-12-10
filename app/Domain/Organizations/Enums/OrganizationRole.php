@@ -26,8 +26,8 @@ enum OrganizationRole: string
     }
 
     /**
-     * Technicians get property access only through assigned work orders (Sprint 8), never
-     * through an organization-wide grant.
+     * Technicians get no property access through an organization-wide grant; they only see the
+     * work orders assigned to them (ADR 0012).
      *
      * @return list<OrganizationPermission>
      */
@@ -43,6 +43,8 @@ enum OrganizationRole: string
                 OrganizationPermission::CreateProperties,
                 OrganizationPermission::ViewCustomers,
                 OrganizationPermission::ManageCustomers,
+                OrganizationPermission::ViewWorkOrders,
+                OrganizationPermission::ManageWorkOrders,
             ],
             self::Manager => [
                 OrganizationPermission::ViewSharedProperties,
@@ -50,10 +52,13 @@ enum OrganizationRole: string
                 OrganizationPermission::CreateProperties,
                 OrganizationPermission::ViewCustomers,
                 OrganizationPermission::ManageCustomers,
+                OrganizationPermission::ViewWorkOrders,
+                OrganizationPermission::ManageWorkOrders,
             ],
             self::Viewer => [
                 OrganizationPermission::ViewSharedProperties,
                 OrganizationPermission::ViewCustomers,
+                OrganizationPermission::ViewWorkOrders,
             ],
             self::Technician => [],
         };

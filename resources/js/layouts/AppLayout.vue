@@ -52,6 +52,12 @@ const activeClass = 'bg-slate-100 text-slate-900';
                     </Link>
                     <template v-if="current">
                         <Link
+                            href="/work-orders"
+                            :class="[navLinkClass, page.url.startsWith('/work-orders') && activeClass]"
+                        >
+                            {{ current.can.viewAllWorkOrders ? 'Werkorders' : 'Mijn werk' }}
+                        </Link>
+                        <Link
                             href="/organization/members"
                             :class="[navLinkClass, page.url.startsWith('/organization/members') && activeClass]"
                         >

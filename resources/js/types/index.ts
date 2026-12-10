@@ -20,6 +20,7 @@ export interface CurrentOrganization extends OrganizationSummary {
         update: boolean;
         manageMembers: boolean;
         viewCustomers: boolean;
+        viewAllWorkOrders: boolean;
     };
 }
 
@@ -84,4 +85,20 @@ export interface MaintenanceTaskSummary {
     isOverdue: boolean;
     completedOn: string | null;
     frequency: string;
+}
+
+export type WorkOrderStatus = 'new' | 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+
+/** A work order in lists (ADR 0012). */
+export interface WorkOrderSummary {
+    id: string;
+    reference: string;
+    title: string;
+    status: WorkOrderStatus;
+    statusLabel: string;
+    priority: 'low' | 'normal' | 'high' | 'urgent';
+    priorityLabel: string;
+    scheduledOn: string | null;
+    isOpen: boolean;
+    organizationName?: string;
 }

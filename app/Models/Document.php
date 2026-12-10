@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string $property_id
  * @property string|null $asset_id
  * @property string|null $maintenance_task_id
+ * @property string|null $work_order_id
  * @property string $title
  * @property DocumentType $document_type
  * @property Carbon|null $document_date
@@ -43,6 +44,7 @@ use Illuminate\Support\Carbon;
  * @property-read Property $property
  * @property-read Asset|null $asset
  * @property-read MaintenanceTask|null $maintenanceTask
+ * @property-read WorkOrder|null $workOrder
  * @property-read User|null $uploader
  * @property-read Organization|null $uploaderOrganization
  */
@@ -137,6 +139,12 @@ class Document extends Model
     public function maintenanceTask(): BelongsTo
     {
         return $this->belongsTo(MaintenanceTask::class);
+    }
+
+    /** @return BelongsTo<WorkOrder, $this> */
+    public function workOrder(): BelongsTo
+    {
+        return $this->belongsTo(WorkOrder::class);
     }
 
     /** @return BelongsTo<User, $this> */

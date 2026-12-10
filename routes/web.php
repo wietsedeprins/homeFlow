@@ -20,6 +20,7 @@ use App\Http\Controllers\Properties\PropertyController;
 use App\Http\Controllers\Properties\PropertyPeopleController;
 use App\Http\Controllers\QrCodes\AssetQrCodeController;
 use App\Http\Controllers\QrCodes\QrScanController;
+use App\Http\Controllers\WorkOrders\WorkOrderController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -115,6 +116,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('/cancel', [MaintenanceController::class, 'cancel'])->name('cancel');
         });
 
+        // New work order for the current organization (ADR 0012); the work order itself lives below.
+        Route::get('/work-orders/create', [WorkOrderController::class, 'create'])->name('work-orders.create');
+        Route::post('/work-orders', [WorkOrderController::class, 'store'])->name('work-orders.store');
+
         Route::post('/access-grants', [AccessGrantController::class, 'store'])
             ->middleware('throttle:invitations')
             ->name('access-grants.store');
@@ -141,6 +146,23 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('invitations.destroy');
 
         Route::post('/leave', LeaveOrganizationController::class)->name('leave');
+    });
+
+    // Work orders (ADR 0012). Not nested under a property: technicians see their assigned work,
+    // never the property. WorkOrderPolicy decides per work order; owners and members only read.
+    Route::get('/work-orders', [WorkOrderController::class, 'index'])->middleware('organization')->name('work-orders.index');
+    Route::prefix('/work-orders/{workOrder}')->whereUuid('workOrder')->name('work-orders.')->group(function () {
+        Route::get('/', [WorkOrderController::class, 'show'])->name('show');
+        Route::get('/edit', [WorkOrderController::class, 'edit'])->name('edit');
+        Route::put('/', [WorkOrderController::class, 'update'])->name('update');
+        Route::post('/assign', [WorkOrderController::class, 'assign'])->name('assign');
+        Route::post('/start', [WorkOrderController::class, 'start'])->name('start');
+        Route::post('/complete', [WorkOrderController::class, 'complete'])->name('complete');
+        Route::post('/cancel', [WorkOrderController::class, 'cancel'])->name('cancel');
+        Route::post('/notes', [WorkOrderController::class, 'note'])->name('notes.store');
+        Route::post('/documents', [WorkOrderController::class, 'document'])
+            ->middleware('throttle:document-uploads')
+            ->name('documents.store');
     });
 
     // Customers of the current organization (CustomerPolicy: other organizations get 404).

@@ -2,8 +2,9 @@
 import AppButton from '@/components/AppButton.vue';
 import DocumentList from '@/components/DocumentList.vue';
 import MaintenanceTaskList from '@/components/MaintenanceTaskList.vue';
+import WorkOrderList from '@/components/WorkOrderList.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { DocumentSummary, MaintenanceTaskSummary } from '@/types';
+import type { DocumentSummary, MaintenanceTaskSummary, WorkOrderSummary } from '@/types';
 import { Link, router } from '@inertiajs/vue3';
 
 const props = defineProps<{
@@ -27,9 +28,11 @@ const props = defineProps<{
     };
     documents: DocumentSummary[];
     maintenanceTasks: MaintenanceTaskSummary[];
+    workOrders: WorkOrderSummary[];
     qrCode: { image: string; url: string; createdAt: string; scanCount: number; lastScannedAt: string | null } | null;
     can: {
         createMaintenancePlan: boolean;
+        createWorkOrder: boolean;
         manageQrCode: boolean;
         issueQrCode: boolean;
         createDocument: boolean;
@@ -206,6 +209,20 @@ function restore(): void {
                 :tasks="maintenanceTasks"
                 empty-text="Er is geen onderhoud gepland voor deze installatie."
             />
+        </section>
+
+        <section v-if="workOrders.length > 0 || can.createWorkOrder" class="mt-8 max-w-2xl">
+            <div class="mb-3 flex items-center justify-between gap-3">
+                <h2 class="font-semibold">Werkorders</h2>
+                <Link
+                    v-if="can.createWorkOrder"
+                    :href="`/properties/${property.id}/work-orders/create?asset=${asset.id}`"
+                    class="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+                >
+                    Werkorder aanmaken
+                </Link>
+            </div>
+            <WorkOrderList :work-orders="workOrders" empty-text="Er zijn geen werkorders voor deze installatie." />
         </section>
 
         <section class="mt-8 max-w-2xl">

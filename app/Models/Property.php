@@ -119,6 +119,12 @@ class Property extends Model
         return $this->hasMany(MaintenanceTask::class);
     }
 
+    /** @return HasMany<WorkOrder, $this> */
+    public function workOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class);
+    }
+
     /** @return HasMany<Document, $this> */
     public function documents(): HasMany
     {

@@ -18,4 +18,8 @@ enum OrganizationPermission: string
     case CreateProperties = 'properties.create';
     case ViewCustomers = 'customers.view';
     case ManageCustomers = 'customers.manage';
+    /** See all work orders of the organization (ADR 0012). Technicians only see their own. */
+    case ViewWorkOrders = 'work_orders.view';
+    /** Create, change, assign, schedule and cancel work orders (needs an Edit grant too). */
+    case ManageWorkOrders = 'work_orders.manage';
 }
