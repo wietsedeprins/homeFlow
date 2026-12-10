@@ -9,7 +9,7 @@ RUN     := $(COMPOSE) run --rm --no-deps app
 EXEC    := $(COMPOSE) exec app
 
 .DEFAULT_GOAL := help
-.PHONY: help setup up down restart logs ps shell dev test check fresh destroy env-check
+.PHONY: help setup up down restart logs ps shell dev test check fresh demo destroy env-check
 
 help: ## Toon alle commando's
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-10s %s\n", $$1, $$2}'
@@ -25,6 +25,7 @@ setup: ## Eerste installatie: images bouwen, dependencies, .env, database, front
 	$(RUN) npm run build
 	$(COMPOSE) run --rm app php artisan migrate --force
 	$(COMPOSE) up -d
+	$(COMPOSE) restart queue
 	@echo ""
 	@echo "HomeFlow draait op http://localhost:$${APP_PORT:-8000}"
 
@@ -37,6 +38,9 @@ env-check: # Inside Docker, database and Redis are reached by service name, not 
 		echo "Pas .env aan (of verwijder .env om hem opnieuw te laten aanmaken) en probeer opnieuw."; \
 		echo ""; \
 		exit 1; \
+	fi
+	@if ! grep -q '^MAIL_HOST=mailpit$$' .env; then \
+		echo "Let op: mail gaat niet naar Mailpit. Zet in .env: MAIL_MAILER=smtp, MAIL_HOST=mailpit, MAIL_PORT=1025"; \
 	fi
 
 up: env-check ## Start de omgeving
@@ -77,6 +81,9 @@ check: ## Draai alle controles uit CI
 
 fresh: ## Database leegmaken en migrations opnieuw draaien (lokale data weg)
 	$(EXEC) php artisan migrate:fresh
+
+demo: ## Database leegmaken en vullen met demogebruikers (wachtwoord: password)
+	$(EXEC) php artisan migrate:fresh --seed
 
 destroy: ## Alles verwijderen, ook database- en Redis-volumes (lokale data weg)
 	$(COMPOSE) --profile dev down -v

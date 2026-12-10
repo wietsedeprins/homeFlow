@@ -23,6 +23,13 @@
 -   Sessies intrekken bij wachtwoordwijziging of accountcompromis.
 -   MFA verplicht voor platformadmins; aanbevolen voor Pro.
 
+**Stand Sprint 1:** e-mailverificatie verplicht voor de app; wachtwoorden min. 12 tekens
+(bcrypt); reset-tokens via Laravel (60 min, eenmalig); rate limiting op login (5/min per
+e-mail+IP), alle auth-routes (30/min per IP), uitnodigen (30/u per gebruiker) en
+uitnodigingslinks (20/min per IP); andere sessies afgemeld na wachtwoordwijziging;
+geschorste accounts worden bij de volgende request afgemeld; forgot-password geeft
+hetzelfde antwoord voor bekende en onbekende adressen. MFA nog niet (ADR 0006).
+
 ## 3. Autorisatie
 
 Iedere read/write controleert: - gebruiker actief; -
@@ -72,6 +79,12 @@ Admin-acties. - Abonnementswijzigingen.
 
 Geen wachtwoorden, sessietokens, volledige documentinhoud of onnodige
 persoonsgegevens loggen.
+
+**Stand Sprint 1:** tabel `audit_logs` (append-only) met login, mislukte login, lockout,
+logout, registratie, e-mailverificatie, password reset/wijziging, e-mailwijziging,
+organisatie aangemaakt/gewijzigd, uitnodiging aangemaakt/ingetrokken/aanvaard, rolwijziging,
+lid verwijderd en lid vertrokken. Bij een mislukte login wordt alleen het (genormaliseerde)
+e-mailadres gelogd, nooit het wachtwoord. Bewaartermijn: nog te bepalen (open punt).
 
 ## 8. GDPR-werkstromen
 

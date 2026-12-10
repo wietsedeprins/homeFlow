@@ -22,10 +22,10 @@ verfijnd.
 
 -   id UUID PK
 -   name
--   email unique
+-   email unique, plus unique index op `lower(email)` *(Sprint 1)*
 -   email_verified_at nullable
 -   password
--   status
+-   status (`active`, `suspended`; CHECK-constraint) *(Sprint 1)*
 -   timestamps
 
 ### organizations
@@ -35,8 +35,9 @@ verfijnd.
 -   slug unique
 -   legal_name nullable
 -   vat_number nullable
--   country_code
--   status
+-   country_code (char 2, standaard `BE`)
+-   status (`active`, `archived`; CHECK-constraint)
+-   created_by FK users nullable, `nullOnDelete` *(Sprint 1)*
 -   timestamps
 
 ### organization_members
@@ -48,7 +49,39 @@ verfijnd.
 -   status
 -   invited_at nullable
 -   accepted_at nullable
+-   removed_at nullable *(Sprint 1)*
 -   unique(organization_id, user_id)
+
+Sprint 1: `role` is een CHECK op owner/admin/manager/technician/viewer, `status` op
+active/removed. FK's zijn `restrictOnDelete`. Een verwijderd lid blijft als historiek
+bewaard (`status = removed`) en wordt bij een nieuwe uitnodiging gereactiveerd.
+
+### organization_invitations *(Sprint 1)*
+
+-   id UUID PK
+-   organization_id FK (restrict)
+-   email (altijd lowercase opgeslagen)
+-   role (CHECK, zelfde waarden als organization_members)
+-   token_hash char(64) unique -- SHA-256 van het token; het token zelf wordt nooit opgeslagen
+-   invited_by_user_id FK users nullable
+-   expires_at
+-   accepted_at nullable, accepted_by_user_id FK users nullable
+-   revoked_at nullable
+-   timestamps
+-   partial unique index op (organization_id, lower(email)) waar accepted_at en
+    revoked_at null zijn: maximaal één open uitnodiging per adres per organisatie
+
+### audit_logs *(Sprint 1)*
+
+-   id UUID PK
+-   event (bv. `auth.login`, `organization.member_role_changed`)
+-   actor_user_id FK users nullable
+-   organization_id FK nullable
+-   subject_type, subject_id (UUID) nullable
+-   ip_address nullable
+-   metadata JSONB -- nooit wachtwoorden, tokens of onnodige persoonsgegevens
+-   created_at (append-only: geen updated_at)
+-   indexen op event, created_at, (organization_id, created_at) en (subject_type, subject_id)
 
 ### properties
 

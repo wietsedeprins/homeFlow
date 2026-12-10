@@ -1,6 +1,42 @@
 /**
- * Shared props that every Inertia page receives (see HandleInertiaRequests::share).
+ * Props shared with every Inertia page (see App\Http\Middleware\HandleInertiaRequests::share).
  */
+export interface AuthUser {
+    id: string;
+    name: string;
+    email: string;
+    emailVerified: boolean;
+}
+
+export interface OrganizationSummary {
+    id: string;
+    name: string;
+}
+
+export interface CurrentOrganization extends OrganizationSummary {
+    role: OrganizationRole;
+    roleLabel: string;
+    can: {
+        update: boolean;
+        manageMembers: boolean;
+    };
+}
+
+export type OrganizationRole = 'owner' | 'admin' | 'manager' | 'technician' | 'viewer';
+
+export interface RoleOption {
+    value: OrganizationRole;
+    label: string;
+}
+
 export interface SharedPageProps {
     appName: string;
+    auth: { user: AuthUser | null };
+    organizations: OrganizationSummary[];
+    currentOrganization: CurrentOrganization | null;
+    flash: {
+        success: string | null;
+        error: string | null;
+        status: string | null;
+    };
 }
