@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Domain\Documents\DocumentSettings;
+use App\Domain\Documents\Enums\DocumentScanStatus;
 use App\Domain\Documents\Enums\DocumentType;
 use App\Domain\Documents\Enums\DocumentVisibility;
 use Database\Factories\DocumentFactory;
@@ -34,6 +35,9 @@ use Illuminate\Support\Carbon;
  * @property string $mime_type
  * @property int $size_bytes
  * @property string $checksum_sha256
+ * @property DocumentScanStatus $scan_status
+ * @property Carbon|null $scanned_at
+ * @property string|null $scan_signature
  * @property string|null $uploaded_by_user_id
  * @property string|null $uploaded_by_organization_id
  * @property Carbon $created_at
@@ -57,6 +61,7 @@ class Document extends Model
     /** @var array<string, mixed> */
     protected $attributes = [
         'visibility' => 'all',
+        'scan_status' => 'pending',
     ];
 
     /**
@@ -67,11 +72,19 @@ class Document extends Model
         return [
             'document_type' => DocumentType::class,
             'visibility' => DocumentVisibility::class,
+            'scan_status' => DocumentScanStatus::class,
+            'scanned_at' => 'datetime',
             'document_date' => 'date',
             'size_bytes' => 'integer',
             'archived_at' => 'datetime',
             'purged_at' => 'datetime',
         ];
+    }
+
+    /** Only documents that passed the malware scan can be downloaded or previewed (ADR 0017). */
+    public function isAvailable(): bool
+    {
+        return $this->scan_status->allowsAccess();
     }
 
     public function isArchived(): bool
@@ -110,7 +123,10 @@ class Document extends Model
             'visibilityLabel' => $this->visibility->label(),
             'mimeType' => $this->mime_type,
             'sizeBytes' => $this->size_bytes,
-            'isPreviewable' => $this->isPreviewable(),
+            'isPreviewable' => $this->isPreviewable() && $this->isAvailable(),
+            'isAvailable' => $this->isAvailable(),
+            'scanStatus' => $this->scan_status->value,
+            'scanStatusLabel' => $this->scan_status->label(),
             'isImage' => $this->isImage(),
             'isArchived' => $this->isArchived(),
             'uploadedAt' => $this->created_at->toIso8601String(),

@@ -16,6 +16,17 @@ return [
         'expire_hours' => (int) env('HOMEFLOW_INVITATION_EXPIRE_HOURS', 72),
     ],
 
+    // Malware scan of uploaded documents (ADR 0017). "clamav" in staging and production; "fake"
+    // (flags only the EICAR test string) for local development and tests, never in production.
+    'malware' => [
+        'driver' => env('HOMEFLOW_MALWARE_DRIVER', 'fake'),
+        'clamav' => [
+            'host' => env('CLAMAV_HOST', 'clamav'),
+            'port' => (int) env('CLAMAV_PORT', 3310),
+            'timeout' => (int) env('CLAMAV_TIMEOUT', 60),
+        ],
+    ],
+
     'documents' => [
         // Storage disk for private documents (config/filesystems.php, ADR 0004).
         'disk' => env('DOCUMENTS_DISK', 'documents'),

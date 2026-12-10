@@ -6,6 +6,7 @@ use App\Domain\Access\PropertyAccess;
 use App\Domain\Billing\Entitlements;
 use App\Domain\Billing\Enums\PlanLimit;
 use App\Domain\Documents\DocumentSettings;
+use App\Domain\Documents\Jobs\ScanDocument;
 use App\Models\Document;
 use App\Models\Property;
 use App\Models\User;
@@ -20,6 +21,7 @@ use Throwable;
 /**
  * Store an uploaded file on the private documents disk under a random key and record it
  * (ADR 0004). Validation (type, content, size) and authorization happen before this action.
+ * The document starts as "pending" and is queued for a malware scan (ADR 0017).
  */
 class UploadDocument
 {
@@ -83,6 +85,9 @@ class UploadDocument
                     'size_bytes' => $document->size_bytes,
                     'visibility' => $document->visibility->value,
                 ]);
+
+                // Blocked until the malware scan says it is clean (ADR 0017).
+                ScanDocument::dispatch($document->id)->afterCommit();
 
                 return $document;
             });

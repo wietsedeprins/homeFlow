@@ -5,6 +5,9 @@ namespace App\Providers;
 use App\Domain\Billing\Gateways\FakeGateway;
 use App\Domain\Billing\Gateways\MollieGateway;
 use App\Domain\Billing\Gateways\PaymentGateway;
+use App\Domain\Documents\Scanning\ClamdScanner;
+use App\Domain\Documents\Scanning\FakeScanner;
+use App\Domain\Documents\Scanning\MalwareScanner;
 use App\Domain\Organizations\OrganizationContext;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -35,6 +38,23 @@ class AppServiceProvider extends ServiceProvider
             }
 
             return $this->app->make(FakeGateway::class);
+        });
+
+        // Malware scanner (ADR 0017). The fake scanner never runs in production.
+        $this->app->singleton(MalwareScanner::class, function (): MalwareScanner {
+            if (config('homeflow.malware.driver') === 'clamav') {
+                return new ClamdScanner(
+                    config()->string('homeflow.malware.clamav.host'),
+                    config()->integer('homeflow.malware.clamav.port'),
+                    config()->integer('homeflow.malware.clamav.timeout'),
+                );
+            }
+
+            if ($this->app->isProduction()) {
+                throw new \RuntimeException('HOMEFLOW_MALWARE_DRIVER=fake is not allowed in production.');
+            }
+
+            return new FakeScanner;
         });
     }
 

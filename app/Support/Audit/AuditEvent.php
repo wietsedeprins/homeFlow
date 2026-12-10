@@ -111,6 +111,10 @@ final class AuditEvent
 
     public const DOCUMENT_PURGED = 'document.purged';
 
+    public const DOCUMENT_MALWARE_DETECTED = 'document.malware_detected';
+
+    public const DOCUMENT_SCAN_FAILED = 'document.scan_failed';
+
     public const QR_CODE_CREATED = 'qr_code.created';
 
     public const QR_CODE_REVOKED = 'qr_code.revoked';

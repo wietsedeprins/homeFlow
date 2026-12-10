@@ -3,7 +3,10 @@
 namespace App\Domain\Operations;
 
 use App\Domain\Documents\DocumentSettings;
+use App\Domain\Documents\Enums\DocumentScanStatus;
+use App\Domain\Documents\Scanning\MalwareScanner;
 use App\Models\BackupRun;
+use App\Models\Document;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +50,17 @@ class HealthReport
                 Storage::disk(DocumentSettings::disk())->exists('.health-probe');
 
                 return ['status' => self::OK];
+            }),
+            'malware_scanner' => $this->probe('malware_scanner', function () {
+                $waiting = Document::query()->where('scan_status', DocumentScanStatus::Pending)
+                    ->where('created_at', '<', now()->subMinutes(30))->count();
+                $failed = Document::query()->where('scan_status', DocumentScanStatus::Failed)->count();
+
+                return [
+                    'status' => ! app(MalwareScanner::class)->ping() ? self::FAIL : ($waiting > 0 || $failed > 0 ? self::WARN : self::OK),
+                    'pending_over_30_min' => $waiting,
+                    'failed' => $failed,
+                ];
             }),
             'scheduler' => $this->probe('scheduler', fn () => $this->heartbeat(Heartbeat::SCHEDULER, 3)),
             'queue' => $this->probe('queue', function () {

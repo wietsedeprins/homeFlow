@@ -20,6 +20,7 @@ function productionReadyConfig(): void
         'mail.mailers.smtp.host' => 'smtp.mailprovider.example',
         'mail.from.address' => 'no-reply@homeflow.example',
         'homeflow.billing.driver' => 'mollie',
+        'homeflow.malware.driver' => 'clamav',
         'services.mollie.key' => 'live_examplekeyonlyfortests',
     ]);
 }
