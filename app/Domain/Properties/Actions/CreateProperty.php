@@ -16,7 +16,7 @@ class CreateProperty
     /**
      * Register a property for its owner. The creator becomes its (first) owner.
      *
-     * @param  array{name: string, street: string, house_number: string, unit: ?string, postal_code: string, city: string, country_code: string}  $details
+     * @param  array<string, mixed>  $details  Validated by PropertyDetailsRequest.
      */
     public function handle(User $owner, array $details): Property
     {

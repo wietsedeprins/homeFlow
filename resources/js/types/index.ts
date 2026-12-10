@@ -19,6 +19,7 @@ export interface CurrentOrganization extends OrganizationSummary {
     can: {
         update: boolean;
         manageMembers: boolean;
+        viewCustomers: boolean;
     };
 }
 
@@ -39,4 +40,20 @@ export interface SharedPageProps {
         error: string | null;
         status: string | null;
     };
+}
+
+export interface Option {
+    value: string;
+    label: string;
+}
+
+/** Laravel's LengthAwarePaginator as serialized by Inertia. */
+export interface Paginated<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    links: { url: string | null; label: string; active: boolean }[];
 }

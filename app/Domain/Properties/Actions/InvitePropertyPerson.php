@@ -29,8 +29,12 @@ class InvitePropertyPerson
      */
     public function handle(User $actor, Property $property, string $email, PropertyRole $role): PropertyInvitation
     {
-        if (! $this->access->canManageAccess($actor, $property)) {
-            throw new AuthorizationException('Alleen een eigenaar kan mensen uitnodigen.');
+        $allowed = $role->isOwner()
+            ? $this->access->canInviteOwner($actor, $property)
+            : $this->access->canManageAccess($actor, $property) && ! $property->isArchived();
+
+        if (! $allowed) {
+            throw new AuthorizationException('Je mag voor deze woning niemand met deze rol uitnodigen.');
         }
 
         $email = Str::lower(trim($email));

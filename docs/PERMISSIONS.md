@@ -1,6 +1,6 @@
 # HomeFlow -- Rollen en permissies
 
-**Versie:** Sprint 2 · **Datum:** 10 december 2026
+**Versie:** Sprint 3 · **Datum:** 10 december 2026
 
 Dit document beschrijft wat elke rol mag. De bron van waarheid in code is
 `OrganizationRole::permissions()` (rollen → `OrganizationPermission`),
@@ -33,15 +33,23 @@ Iedere controle gebeurt server-side; de frontend verbergt alleen knoppen.
 | Gedeelde woning aanvaarden voor organisatie³ |  ✅   |  ✅   |   ❌    |     ❌     |   ❌   |
 | Gedeelde woningen bekijken                   |  ✅   |  ✅   |   ✅    |     ❌⁴    |   ✅   |
 | Gedeelde woning bewerken (bij grant Bewerken)|  ✅   |  ✅   |   ✅    |     ❌⁴    |   ❌   |
+| Klanten bekijken en zoeken⁵                  |  ✅   |  ✅   |   ✅    |     ❌     |   ✅   |
+| Klant aanmaken, wijzigen, archiveren⁵        |  ✅   |  ✅   |   ✅    |     ❌     |   ❌   |
+| Woning aan klant koppelen⁶                   |  ✅   |  ✅   |   ✅    |     ❌     |   ❌   |
+| Woning registreren voor een klant⁷           |  ✅   |  ✅   |   ✅    |     ❌     |   ❌   |
 
 ¹ Niet voor owners of owner-uitnodigingen.
 ² Niet als laatste owner.
 ³ Alleen de contactpersoon naar wie de uitnodiging gestuurd is.
 ⁴ Technici krijgen toegang alleen via toegewezen werkorders (Sprint 8), nooit via een grant.
+⁵ Alleen klanten van de huidige organisatie; die van een andere organisatie geven 404 (ADR 0007).
+⁶ Alleen woningen waartoe de organisatie nu toegang heeft. Een koppeling geeft nooit toegang.
+⁷ De woning krijgt geen eigenaar; de organisatie krijgt een aanvaarde grant *Bewerken* en is
+  beheerder (steward) tot een eigenaar aanvaardt.
 
 Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 `organization.manage_members`, `properties.accept_access`, `properties.view_shared`,
-`properties.edit_shared`.
+`properties.edit_shared`, `properties.create`, `customers.view`, `customers.manage`.
 
 ## 3. Woningmatrix
 
@@ -54,11 +62,17 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 | Eigenaar of bewoner verwijderen         |    ✅    |              ❌               |           ❌           |       ❌      |
 | Woning delen met bedrijf / intrekken    |    ✅    |              ❌               |           ❌           |       ❌      |
 | Eigen toegang opgeven                   |   ✅³    |              ✅               |           ❌⁴          |       --      |
+| Woning archiveren / herstellen          |    ✅    |           ❌ (403)            |     alleen steward⁵    |    ❌ (404)   |
+| Eerste eigenaar uitnodigen              |    ✅    |              ❌               |     alleen steward⁵    |    ❌ (404)   |
+| Gearchiveerde woning bekijken           |    ✅    |              ✅               |     alleen steward⁵    |    ❌ (404)   |
+| Gearchiveerde woning bewerken / delen   |    ❌    |              ❌               |           ❌           |    ❌ (404)   |
 
 ¹ Plus de organisatierol uit §2, en alleen in de context van die organisatie.
 ² Je ziet alleen je eigen e-mailadres.
 ³ Niet als laatste eigenaar.
 ⁴ Alleen de eigenaar trekt de toegang van een bedrijf in.
+⁵ Steward: de organisatie met een grant *Bewerken* op een woning **zonder eigenaar**, voor een
+  rol met `properties.create` (owner, admin, manager). Vervalt zodra een eigenaar aanvaardt.
 
 ## 4. Vaste regels
 
@@ -69,7 +83,9 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 - Een organisatie krijgt nooit toegang tot woningen via een lidmaatschap alleen, alleen via een
   actieve grant die een eigenaar gaf en een eigenaar of beheerder van de organisatie aanvaardde.
 - Een ingetrokken of verlopen grant werkt niet meer vanaf de eerstvolgende request.
-- Een woning heeft altijd minstens één eigenaar.
+- Een woning heeft een eigenaar, of (na registratie door een bedrijf) een steward-organisatie
+  tot de eerste eigenaar aanvaardt. Een eigenaar vertrekt nooit als laatste eigenaar.
+- Een gearchiveerde woning is alleen-lezen en onzichtbaar voor organisaties, behalve de steward.
 - Records van een andere woning (eigenaars, leden, uitnodigingen, grants) geven **404**.
 
 ## 5. Nog niet geïmplementeerd

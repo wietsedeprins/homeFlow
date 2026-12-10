@@ -96,8 +96,8 @@ it('lists only the user\'s own and shared properties', function () {
             ->component('Properties/Index')
             ->has('personal', 1)
             ->where('personal.0.id', $mine->id)
-            ->has('shared', 1)
-            ->where('shared.0.id', $shared->id)
+            ->has('shared.data', 1)
+            ->where('shared.data.0.id', $shared->id)
         );
 });
 

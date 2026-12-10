@@ -83,19 +83,20 @@ bewaard (`status = removed`) en wordt bij een nieuwe uitnodiging gereactiveerd.
 -   created_at (append-only: geen updated_at)
 -   indexen op event, created_at, (organization_id, created_at) en (subject_type, subject_id)
 
-### properties *(Sprint 2: minimale versie)*
+### properties *(Sprint 2, uitgebreid in Sprint 3)*
 
 -   id UUID PK
 -   name
+-   property_type (`house`, `apartment`, `other`; CHECK; standaard `house`) *(Sprint 3)*
+-   construction_year smallint nullable, living_area_m2 integer nullable (CHECK > 0) *(Sprint 3)*
 -   street, house_number (max 20), unit nullable (bus)
--   postal_code, city, country_code (char 2, standaard `BE`)
--   status (`active`, `archived`; CHECK)
+-   postal_code, city, country_code (char 2, standaard `BE`; gevalideerd voor BE/NL/LU)
+-   status (`active`, `archived`; CHECK; `archived` ⇔ `archived_at` gevuld, CHECK)
 -   created_by_user_id FK users nullable (`nullOnDelete`)
 -   timestamps
 -   archived_at nullable
 
-Nog toe te voegen in Sprint 3: property_type, construction_year, living_area_m2,
-adresvalidatie en de archiveerflow. Een woning heeft **geen** organization_id: toegang loopt
+Een woning heeft **geen** organization_id: toegang loopt
 uitsluitend via de drie relaties hieronder (ADR 0003).
 
 ### property_ownerships *(Sprint 2)*
@@ -156,17 +157,32 @@ Afwijking van het oorspronkelijke ontwerp: geen `grantee_user_id`. Toegang voor 
 via ownerships en memberships; grants zijn alleen voor organisaties (ADR 0003). Een grant is
 actief als hij aanvaard is, niet ingetrokken en `expires_at` leeg of in de toekomst ligt.
 
-### customers
+### customers *(Sprint 3)*
 
 -   id UUID PK
--   organization_id FK
--   customer_type
+-   organization_id FK organizations (`restrictOnDelete`), nooit mass assignable
+-   customer_type (`private`, `business`; CHECK)
 -   display_name
--   email nullable
--   phone nullable
--   billing_address JSONB or normalized address table
--   status
+-   company_name, vat_number (max 20) nullable
+-   email, phone (max 50) nullable
+-   street, house_number, unit, postal_code, city, country_code: genormaliseerde adresvelden,
+    alle nullable (volledig of leeg; gevalideerd in de Form Request)
+-   status (`active`, `archived`; CHECK; `archived` ⇔ `archived_at` gevuld, CHECK)
+-   created_by_user_id FK users nullable (`nullOnDelete`)
+-   timestamps, archived_at nullable
+
+Indexen: (organization_id, status, display_name) en (organization_id, lower(email)).
+
+### customer_properties *(Sprint 3)*
+
+-   id UUID PK
+-   customer_id FK customers (`cascadeOnDelete`)
+-   property_id FK properties (`restrictOnDelete`)
+-   created_by_user_id FK users nullable
 -   timestamps
+-   unique (customer_id, property_id); index property_id
+
+Een koppeling is administratie van de organisatie en geeft **geen** toegang (ADR 0007).
 
 ### assets
 

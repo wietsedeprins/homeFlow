@@ -45,6 +45,10 @@ final class AuditEvent
 
     public const PROPERTY_UPDATED = 'property.updated';
 
+    public const PROPERTY_ARCHIVED = 'property.archived';
+
+    public const PROPERTY_RESTORED = 'property.restored';
+
     public const PROPERTY_INVITATION_CREATED = 'property.invitation_created';
 
     public const PROPERTY_INVITATION_REVOKED = 'property.invitation_revoked';
@@ -60,4 +64,16 @@ final class AuditEvent
     public const ACCESS_GRANT_ACCEPTED = 'access_grant.accepted';
 
     public const ACCESS_GRANT_REVOKED = 'access_grant.revoked';
+
+    public const CUSTOMER_CREATED = 'customer.created';
+
+    public const CUSTOMER_UPDATED = 'customer.updated';
+
+    public const CUSTOMER_ARCHIVED = 'customer.archived';
+
+    public const CUSTOMER_RESTORED = 'customer.restored';
+
+    public const CUSTOMER_PROPERTY_LINKED = 'customer.property_linked';
+
+    public const CUSTOMER_PROPERTY_UNLINKED = 'customer.property_unlinked';
 }

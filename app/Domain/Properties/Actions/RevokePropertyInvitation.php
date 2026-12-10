@@ -19,7 +19,11 @@ class RevokePropertyInvitation
 
     public function handle(User $actor, PropertyInvitation $invitation): void
     {
-        if (! $this->access->canManageAccess($actor, $invitation->property)) {
+        $property = $invitation->property;
+        $allowed = $this->access->canManageAccess($actor, $property)
+            || ($invitation->role->isOwner() && $this->access->canInviteOwner($actor, $property));
+
+        if (! $allowed) {
             throw new AuthorizationException('Alleen een eigenaar kan uitnodigingen intrekken.');
         }
 

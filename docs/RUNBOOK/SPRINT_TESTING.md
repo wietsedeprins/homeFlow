@@ -487,3 +487,145 @@ make demo
 ```bash
 make down
 ```
+
+## Sprint 3 -- Klanten en woningen
+
+**Doel:** controleren dat een bedrijf klanten en woningen kan registreren, dat de eigenaar de
+woning beheert zodra die aanvaardt, dat archiveren werkt en dat organisatiegrenzen gerespecteerd
+worden. De aannames achter deze sprint staan in `docs/ADR/0007-customers-and-property-management.md`.
+
+Alle mail komt in **Mailpit**: <http://localhost:8025>.
+
+### 1. Voorbereiden
+
+```bash
+cd homeFlow
+```
+
+```bash
+git checkout main
+```
+
+```bash
+git pull
+```
+
+```bash
+make setup
+```
+
+`make setup` voert ook de drie nieuwe migrations uit. Demodata laden (dit **leegt de lokale
+database**):
+
+```bash
+make demo
+```
+
+Nieuw in de demodata (naast de gebruikers uit Sprint 2, wachtwoord `password`):
+
+| Wat | Details |
+| --- | ------- |
+| Klanten van *Demo Installaties* | *Henk Home* (gekoppeld aan *Ons huis*), *Bea Beheer* (bedrijf *Testkantoren BV*), *Nina Nieuwbouw* |
+| Woning zonder eigenaar | *Nieuwbouw kavel 7*, geregistreerd door *Demo Installaties* voor Nina |
+| Klant van *Ander Installatiebedrijf* | *Klant van Ander Installatiebedrijf* (mag nergens anders zichtbaar zijn) |
+
+### 2. Automatische controles
+
+```bash
+make check
+```
+
+✅ Verwacht: alles groen, Pest meldt `166 passed`.
+
+### 3. Handmatige tests in de browser
+
+Gebruik een **privévenster** voor elke tweede gebruiker.
+
+**A. Klanten beheren**
+
+1. Meld aan als `eigenaar@homeflow.test` (Olivia). ✅ In het menu staat **Klanten**.
+2. **Klanten** → ✅ drie klanten: Bea Beheer, Henk Home, Nina Nieuwbouw. Niet de klant van het
+   andere bedrijf.
+3. Zoek `testgem`, daarna `bea`. ✅ De lijst filtert. Klik **Bedrijf**. ✅ Alleen Bea Beheer.
+4. **Klant toevoegen** → soort *Bedrijf*, naam `Karel Klant`, bedrijfsnaam `Karel BV`, straat
+   `Teststraat`, nummer `3`, postcode `12`, gemeente `Testgem` → **Klant toevoegen**.
+   ✅ Fout "Geen geldige postcode voor België (bijvoorbeeld 9000)".
+5. Zet postcode `9000` → **Klant toevoegen**. ✅ Klantpagina "De klant is aangemaakt."
+6. Kies bij *Woning koppelen* de woning *Ons huis* → **Koppelen**.
+   ✅ *Ons huis* staat onder *Woningen*; de selectie bevat ze niet meer.
+7. **Bewerken** → wijzig het telefoonnummer → **Opslaan**. ✅ "De klant is bijgewerkt."
+8. **Klant archiveren** → bevestig. ✅ Grijze balk "Deze klant is gearchiveerd", geen
+   bewerkknoppen. In de lijst staat Karel alleen nog onder het filter **Gearchiveerd**.
+9. **Herstellen**. ✅ Karel is weer actief en *Ons huis* is nog gekoppeld.
+
+**B. Bedrijf registreert een woning voor een klant**
+
+1. Als Olivia → **Klanten** → *Nina Nieuwbouw* → ✅ *Nieuwbouw kavel 7* staat onder *Woningen*.
+2. Klik **Nieuwe woning registreren**. ✅ "Voor een klant van Demo Installaties" is gekozen en
+   Nina staat als klant.
+3. Naam `Rijwoning test`, type *Huis*, land *Nederland*, straat `Demoweg`, nummer `9`, postcode
+   `1234ab`, gemeente `Testgem`, bouwjaar `2025`, oppervlakte `120` → **Woning toevoegen**.
+   ✅ "De woning is geregistreerd…", een gele balk "nog geen eigenaar", "Klant: Nina Nieuwbouw",
+   adres met postcode `1234 AB`, de sectie **Eigenaar uitnodigen** en **Archiveren**.
+4. Nodig `nina@example.test` uit als eigenaar. ✅ De uitnodiging staat in de lijst. In Mailpit
+   staat "Uitnodiging voor de woning Rijwoning test op HomeFlow".
+5. Privévenster: open de link → **Account aanmaken** met `nina@example.test` → bevestig via
+   Mailpit → **Uitnodiging aanvaarden**.
+   ✅ Nina is eigenaar en ziet onder *Gedeeld met bedrijven* "Demo Installaties · Bewerken · Actief".
+6. Als Olivia: ververs *Rijwoning test*.
+   ✅ Geen gele balk meer, geen *Eigenaar uitnodigen* en geen *Archiveren*. Gegevens wijzigen kan
+   nog wel (grant Bewerken).
+7. Als Nina: trek de toegang van *Demo Installaties* in. Als Olivia: ververs. ✅ **404**.
+
+**C. Archiveren door de eigenaar**
+
+1. Meld aan als `home@homeflow.test` (Henk) → *Vakantiewoning* → **Woning archiveren** → bevestig.
+   ✅ Grijze balk "Deze woning is gearchiveerd", gegevens als tekst, geen uitnodig- of deelformulier.
+   Onder **Woningen** staat *Vakantiewoning* bij *Archief*.
+2. Archiveer ook *Ons huis*. Olivia ververst *Ons huis*. ✅ **404**. Op de klantpagina van
+   *Henk Home* staat *Ons huis* niet meer.
+3. Henk → *Ons huis* → **Herstellen**. Olivia ververst. ✅ Ze ziet *Ons huis* opnieuw.
+4. Herstel ook *Vakantiewoning*.
+
+**D. Woningoverzicht**
+
+1. Als Olivia → **Woningen** → zoek `kavel`. ✅ Alleen *Nieuwbouw kavel 7* (label "Nog geen eigenaar").
+2. Op een smartphone of bij 375 px breed: ✅ geen horizontale scroll op Woningen, Klanten en de
+   detailpagina's.
+
+**E. Audit log**
+
+```bash
+docker compose exec pgsql psql -U homeflow -d homeflow -c "select event, created_at from audit_logs order by created_at desc limit 20;"
+```
+
+✅ Regels zoals `customer.created`, `customer.updated`, `customer.archived`, `customer.restored`,
+`customer.property_linked`, `property.created`, `property.archived`, `property.restored`.
+
+### 4. Negatieve tests
+
+Kopieer eerst de URL van de klantpagina van *Henk Home* en die van *Nieuwbouw kavel 7* (als Olivia).
+
+| # | Test | ✅ Verwacht |
+| - | ---- | ---------- |
+| 1 | Meld aan als `technicus@homeflow.test` | Geen **Klanten** in het menu; <http://localhost:8000/customers> geeft 403 |
+| 2 | Als `technicus@` de URL van de klant *Henk Home* openen | 403, geen klantgegevens |
+| 3 | Als `ander@homeflow.test` de URL van de klant *Henk Home* openen | 404 |
+| 4 | Als `ander@` de URL van *Nieuwbouw kavel 7* openen | 404 |
+| 5 | Als `home@` (Henk, geen organisatie) <http://localhost:8000/customers> openen | Doorgestuurd naar "Organisatie aanmaken" |
+| 6 | Als `technicus@` → **Woning toevoegen** | Geen keuze "voor een klant"; de woning wordt enkel voor jezelf aangemaakt |
+| 7 | Woning toevoegen met land *Nederland* en postcode `1234` | "Geen geldige postcode voor Nederland (bijvoorbeeld 1234 AB)" |
+| 8 | Woning toevoegen met huisnummer `bis` | "Het huisnummer begint met een cijfer…" |
+| 9 | Als Olivia een gearchiveerde klant openen en de URL `…/edit` intypen | 403 |
+| 10 | Als Henk een gearchiveerde woning wijzigen (stap C.1, formulier ontbreekt; via `curl` of devtools een PUT sturen) | 403 |
+| 11 | Als Olivia op de klantpagina bij *Woning koppelen* zoeken naar *Vakantiewoning* | Staat er niet in: niet gedeeld met Demo Installaties |
+
+### 5. Opruimen
+
+```bash
+make demo
+```
+
+```bash
+make down
+```

@@ -2,52 +2,75 @@
 
 namespace App\Http\Requests\Properties;
 
+use App\Domain\Properties\Enums\PropertyType;
+use App\Support\Address\ValidatesAddress;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
- * Minimal address validation (Sprint 2). Structured address checks follow in Sprint 3.
- * Authorization for updates happens in the controller through PropertyPolicy.
+ * Property details with country-aware address validation (Sprint 3, ADR 0007).
+ * Authorization happens in the controller through PropertyPolicy, after route model binding.
  */
 class PropertyDetailsRequest extends FormRequest
 {
+    use ValidatesAddress;
+
     protected function prepareForValidation(): void
     {
-        $trimmed = [];
+        $this->normalizeAddress(required: true);
 
-        foreach (['name', 'street', 'house_number', 'unit', 'postal_code', 'city', 'country_code'] as $field) {
-            $value = $this->input($field);
-            $trimmed[$field] = is_string($value) && trim($value) !== '' ? trim($value) : null;
-        }
-
-        $trimmed['country_code'] = Str::upper($trimmed['country_code'] ?? 'BE');
-
-        $this->merge($trimmed);
+        $name = $this->input('name');
+        $this->merge([
+            'name' => is_string($name) && trim($name) !== '' ? trim($name) : null,
+            'property_type' => $this->filled('property_type') ? $this->input('property_type') : PropertyType::House->value,
+            'construction_year' => $this->filled('construction_year') ? $this->input('construction_year') : null,
+            'living_area_m2' => $this->filled('living_area_m2') ? $this->input('living_area_m2') : null,
+        ]);
     }
 
     /**
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
         return [
             'name' => ['required', 'string', 'min:2', 'max:255'],
-            'street' => ['required', 'string', 'max:255'],
-            'house_number' => ['required', 'string', 'max:20'],
-            'unit' => ['nullable', 'string', 'max:20'],
-            'postal_code' => ['required', 'string', 'max:20'],
-            'city' => ['required', 'string', 'max:255'],
-            'country_code' => ['required', 'string', 'size:2', 'alpha'],
+            'property_type' => ['required', Rule::enum(PropertyType::class)],
+            'construction_year' => ['nullable', 'integer', 'min:1000', 'max:'.(now()->year + 5)],
+            'living_area_m2' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            ...$this->addressRules(required: true),
         ];
     }
 
     /**
-     * @return array{name: string, street: string, house_number: string, unit: ?string, postal_code: string, city: string, country_code: string}
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'house_number.regex' => 'Het huisnummer begint met een cijfer, bijvoorbeeld 12 of 12A.',
+        ];
+    }
+
+    /**
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [fn (Validator $validator) => $this->validateAddress($validator, required: true)];
+    }
+
+    /**
+     * @return array{name: string, property_type: string, construction_year: ?int, living_area_m2: ?int, street: string, house_number: string, unit: ?string, postal_code: string, city: string, country_code: string}
      */
     public function details(): array
     {
         return [
             'name' => $this->string('name')->toString(),
+            'property_type' => $this->string('property_type')->toString(),
+            'construction_year' => $this->filled('construction_year') ? $this->integer('construction_year') : null,
+            'living_area_m2' => $this->filled('living_area_m2') ? $this->integer('living_area_m2') : null,
             'street' => $this->string('street')->toString(),
             'house_number' => $this->string('house_number')->toString(),
             'unit' => $this->filled('unit') ? $this->string('unit')->toString() : null,

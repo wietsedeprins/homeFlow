@@ -14,7 +14,7 @@ class UpdateProperty
     /**
      * Authorization happens before this action (PropertyPolicy::update).
      *
-     * @param  array{name: string, street: string, house_number: string, unit: ?string, postal_code: string, city: string, country_code: string}  $details
+     * @param  array<string, mixed>  $details  Validated by PropertyDetailsRequest.
      */
     public function handle(User $actor, Property $property, array $details): Property
     {

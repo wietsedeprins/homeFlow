@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Domain\Properties\Enums\PropertyStatus;
+use App\Domain\Properties\Enums\PropertyType;
 use Database\Factories\PropertyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -17,6 +19,9 @@ use Illuminate\Support\Carbon;
  *
  * @property string $id
  * @property string $name
+ * @property PropertyType $property_type
+ * @property int|null $construction_year
+ * @property int|null $living_area_m2
  * @property string $street
  * @property string $house_number
  * @property string|null $unit
@@ -28,7 +33,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $created_at
  * @property Carbon|null $archived_at
  */
-#[Fillable(['name', 'street', 'house_number', 'unit', 'postal_code', 'city', 'country_code'])]
+#[Fillable(['name', 'property_type', 'street', 'house_number', 'unit', 'postal_code', 'city', 'country_code', 'construction_year', 'living_area_m2'])]
 class Property extends Model
 {
     /** @use HasFactory<PropertyFactory> */
@@ -37,6 +42,7 @@ class Property extends Model
     /** @var array<string, mixed> */
     protected $attributes = [
         'status' => 'active',
+        'property_type' => 'house',
         'country_code' => 'BE',
     ];
 
@@ -47,8 +53,21 @@ class Property extends Model
     {
         return [
             'status' => PropertyStatus::class,
+            'property_type' => PropertyType::class,
+            'construction_year' => 'integer',
+            'living_area_m2' => 'integer',
             'archived_at' => 'datetime',
         ];
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->status === PropertyStatus::Archived;
+    }
+
+    public function hasOwner(): bool
+    {
+        return $this->currentOwnerships()->exists();
     }
 
     public function addressLine(): string
@@ -80,6 +99,12 @@ class Property extends Model
     public function invitations(): HasMany
     {
         return $this->hasMany(PropertyInvitation::class);
+    }
+
+    /** @return BelongsToMany<Customer, $this> */
+    public function customers(): BelongsToMany
+    {
+        return $this->belongsToMany(Customer::class, 'customer_properties')->withTimestamps();
     }
 
     /** @return HasMany<PropertyAccessGrant, $this> */

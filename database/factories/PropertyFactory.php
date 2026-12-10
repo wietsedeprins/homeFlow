@@ -24,4 +24,9 @@ class PropertyFactory extends Factory
             'country_code' => 'BE',
         ];
     }
+
+    public function archived(): static
+    {
+        return $this->state(fn () => ['status' => 'archived', 'archived_at' => now()]);
+    }
 }

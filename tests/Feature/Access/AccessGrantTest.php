@@ -85,7 +85,7 @@ it('stops access on the very next request after the owner revokes it', function 
     $this->actingAs($this->owner)->delete("{$this->url}/access-grants/{$grant->id}")->assertRedirect();
 
     $this->actingAs($manager)->get($this->url)->assertNotFound();
-    $this->actingAs($manager)->get('/properties')->assertInertia(fn (Assert $page) => $page->where('shared', []));
+    $this->actingAs($manager)->get('/properties')->assertInertia(fn (Assert $page) => $page->where('shared.data', []));
     expect(AuditLog::query()->where('event', AuditEvent::ACCESS_GRANT_REVOKED)->count())->toBe(1);
 });
 

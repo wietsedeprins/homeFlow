@@ -40,4 +40,28 @@ class PropertyPolicy
             ? Response::deny('Alleen een eigenaar kan de toegang tot deze woning beheren.')
             : Response::denyAsNotFound();
     }
+
+    public function inviteOwner(User $user, Property $property): Response
+    {
+        return $this->allowOr403($user, $property, $this->access->canInviteOwner($user, $property), 'Je mag geen eigenaar uitnodigen voor deze woning.');
+    }
+
+    public function archive(User $user, Property $property): Response
+    {
+        return $this->allowOr403($user, $property, $this->access->canArchive($user, $property), 'Je mag deze woning niet archiveren.');
+    }
+
+    public function restore(User $user, Property $property): Response
+    {
+        return $this->allowOr403($user, $property, $this->access->canRestore($user, $property), 'Je mag deze woning niet herstellen.');
+    }
+
+    private function allowOr403(User $user, Property $property, bool $allowed, string $message): Response
+    {
+        if ($allowed) {
+            return Response::allow();
+        }
+
+        return $this->view($user, $property)->allowed() ? Response::deny($message) : Response::denyAsNotFound();
+    }
 }

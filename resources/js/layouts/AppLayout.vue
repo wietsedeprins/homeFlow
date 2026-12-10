@@ -43,6 +43,13 @@ const activeClass = 'bg-slate-100 text-slate-900';
                     <Link href="/properties" :class="[navLinkClass, page.url.startsWith('/properties') && activeClass]">
                         Woningen
                     </Link>
+                    <Link
+                        v-if="page.props.currentOrganization?.can.viewCustomers"
+                        href="/customers"
+                        :class="[navLinkClass, page.url.startsWith('/customers') && activeClass]"
+                    >
+                        Klanten
+                    </Link>
                     <template v-if="current">
                         <Link
                             href="/organization/members"

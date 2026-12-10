@@ -25,7 +25,8 @@ class PropertyPeopleController extends Controller
 {
     public function invite(InvitePropertyPersonRequest $request, Property $property, InvitePropertyPerson $invite): RedirectResponse
     {
-        Gate::authorize('manageAccess', $property);
+        // The steward organization of a property without owner may invite the first owner (ADR 0007).
+        Gate::authorize($request->role()->isOwner() ? 'inviteOwner' : 'manageAccess', $property);
 
         $invitation = $invite->handle($this->user($request), $property, $request->string('email')->toString(), $request->role());
 
@@ -34,7 +35,7 @@ class PropertyPeopleController extends Controller
 
     public function revokeInvitation(Request $request, Property $property, PropertyInvitation $invitation, RevokePropertyInvitation $revoke): RedirectResponse
     {
-        Gate::authorize('manageAccess', $property);
+        Gate::authorize($invitation->role->isOwner() ? 'inviteOwner' : 'manageAccess', $property);
 
         $revoke->handle($this->user($request), $invitation);
 
