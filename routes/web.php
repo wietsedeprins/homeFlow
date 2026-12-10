@@ -26,7 +26,7 @@ use App\Http\Controllers\QrCodes\AssetQrCodeController;
 use App\Http\Controllers\QrCodes\QrScanController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\WorkOrders\WorkOrderController;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -262,7 +262,7 @@ Route::middleware('throttle:qr-scan')->group(function () {
 
 // Payment provider webhook (ADR 0014): no session or CSRF; the payment is re-read from Mollie.
 Route::post('/webhooks/mollie', MollieWebhookController::class)
-    ->withoutMiddleware(ValidateCsrfToken::class)
+    ->withoutMiddleware(PreventRequestForgery::class)
     ->middleware('throttle:billing-webhook')
     ->name('billing.webhooks.mollie');
 
