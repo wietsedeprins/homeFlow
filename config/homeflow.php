@@ -53,4 +53,21 @@ return [
         'grace_days' => (int) env('HOMEFLOW_BILLING_GRACE_DAYS', 7),
     ],
 
+    // Backups and monitoring (Sprint 11, ADR 0015).
+    'backup' => [
+        // Public age key ("age1..."); the private key is kept offline, never on the server.
+        // Empty: no backups (local development).
+        'age_recipient' => env('BACKUP_AGE_RECIPIENT', ''),
+        'retention_days' => (int) env('BACKUP_RETENTION_DAYS', 30),
+        // Daily backups; monitoring alerts when the last success is older than this.
+        'max_age_hours' => (int) env('BACKUP_MAX_AGE_HOURS', 26),
+    ],
+
+    'health' => [
+        // Bearer token for /health/details. Empty: the endpoint does not exist (404).
+        'token' => env('HOMEFLOW_HEALTH_TOKEN', ''),
+        // Fail when the free space on the server's storage volume drops below this percentage.
+        'min_free_disk_percent' => (int) env('HOMEFLOW_HEALTH_MIN_FREE_DISK_PERCENT', 10),
+    ],
+
 ];

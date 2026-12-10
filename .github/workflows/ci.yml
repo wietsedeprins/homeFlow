@@ -108,3 +108,37 @@ jobs:
 
             - name: Build
               run: npm run build
+
+    production-image:
+        name: Production image
+        runs-on: ubuntu-latest
+
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Build app image
+              run: docker build --target app -t homeflow-app:ci -f docker/production/Dockerfile .
+
+            - name: Build web image (Caddy)
+              run: docker build --target web -t homeflow-web:ci -f docker/production/Dockerfile .
+
+            - name: Image contains the expected tools and no secrets
+              run: |
+                  docker run --rm --entrypoint sh homeflow-app:ci -c '
+                    set -e
+                    php -m | grep -qx redis
+                    php -m | grep -qx pdo_pgsql
+                    pg_dump --version | grep -q " 17\."
+                    age --version
+                    test ! -e .env
+                    test ! -d tests
+                    test ! -d node_modules
+                    test -f public/build/manifest.json
+                    test "$(id -un)" = www-data
+                  '
+                  docker run --rm -e APP_DOMAIN=example.test -e ACME_EMAIL=ops@example.test --entrypoint caddy homeflow-web:ci validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+            - name: Container starts and caches its configuration
+              run: |
+                  docker run --rm -e APP_KEY=base64:$(openssl rand -base64 32) -e APP_ENV=production -e LOG_CHANNEL=stderr \
+                    homeflow-app:ci php artisan about --only=environment

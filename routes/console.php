@@ -1,5 +1,8 @@
 <?php
 
+use App\Domain\Operations\BackupSettings;
+use App\Domain\Operations\Heartbeat;
+use App\Domain\Operations\Jobs\QueueHeartbeat;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -13,4 +16,21 @@ Schedule::command('maintenance:run')
     ->dailyAt('07:00')
     ->timezone('Europe/Brussels')
     ->withoutOverlapping()
+    ->onOneServer();
+
+// Sprint 11 (ADR 0015): heartbeats for monitoring (/health/details).
+Schedule::call(fn () => Heartbeat::beat(Heartbeat::SCHEDULER))
+    ->name('heartbeat:scheduler')
+    ->everyMinute();
+
+Schedule::job(new QueueHeartbeat)
+    ->name('heartbeat:queue')
+    ->everyFiveMinutes();
+
+// Daily encrypted database backup, only where a backup key is configured (staging, production).
+Schedule::command('homeflow:backup')
+    ->dailyAt('02:17')
+    ->timezone('Europe/Brussels')
+    ->when(fn () => BackupSettings::enabled())
+    ->withoutOverlapping(120)
     ->onOneServer();

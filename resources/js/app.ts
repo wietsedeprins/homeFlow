@@ -6,6 +6,9 @@ import { createApp, h } from 'vue';
 
 const appName = import.meta.env.VITE_APP_NAME || 'HomeFlow';
 
+// The Content-Security-Policy only allows inline styles with this request's nonce (Inertia's progress bar).
+const nonce = document.querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')?.content || undefined;
+
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     resolve: (name) => {
@@ -26,4 +29,5 @@ createInertiaApp({
     progress: {
         color: '#0f766e',
     },
+    nonce,
 });

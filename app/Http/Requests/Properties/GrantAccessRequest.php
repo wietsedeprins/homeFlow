@@ -3,15 +3,25 @@
 namespace App\Http\Requests\Properties;
 
 use App\Domain\Access\Enums\AccessPermission;
+use App\Models\Property;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
- * Authorization happens in the controller (PropertyPolicy::manageAccess).
+ * Outsiders get 404 and users who may only view get 403 before validation runs (PropertyPolicy::manageAccess).
  */
 class GrantAccessRequest extends FormRequest
 {
+    public function authorize(): Response
+    {
+        $property = $this->route('property');
+
+        return $property instanceof Property ? Gate::inspect('manageAccess', $property) : Response::denyAsNotFound();
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */

@@ -373,6 +373,16 @@ Inbox van verwerkte providerevents: blokkeert dubbele verwerking.
 -   id UUID PK, provider, resource_id, resource_status -- unique (provider, resource_id, resource_status)
 -   organization_id nullable, result (`processed`, `ignored`), created_at
 
+### backup_runs *(Sprint 11, ADR 0015)*
+
+Logboek van back-ups en hersteltests. Monitoring leest hier de laatste geslaagde back-up.
+
+-   id UUID PK, type (`backup`, `restore_check`; CHECK), status (`running`, `succeeded`, `failed`; CHECK)
+-   file nullable (pad in de back-upbucket), size_bytes nullable, details jsonb nullable (aantallen per tabel)
+-   error nullable: exceptionklasse en het begin van de melding, nooit data of sleutels
+-   started_at, finished_at -- CHECK: `running` ⇔ finished_at is null
+-   Index (type, status, finished_at)
+
 ## 3. Indexen
 
 Voorzie indexen op: - alle foreign keys; - organization_id + status; -

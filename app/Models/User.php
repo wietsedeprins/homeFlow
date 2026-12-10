@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Domain\Identity\Enums\UserStatus;
+use App\Domain\Identity\Notifications\QueuedResetPassword;
+use App\Domain\Identity\Notifications\QueuedVerifyEmail;
 use App\Domain\Organizations\Enums\MembershipStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -46,6 +48,19 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'status' => UserStatus::class,
         ];
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new QueuedVerifyEmail);
+    }
+
+    /**
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new QueuedResetPassword($token));
     }
 
     public function isActive(): bool

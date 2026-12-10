@@ -31,11 +31,46 @@ return [
     'disks' => [
 
         // Private documents (ADR 0004). Never public, never served directly: every download goes
-        // through DocumentController after a policy check. Production: a private S3-compatible bucket,
-        // added with the deployment setup (ADR 0004).
-        'documents' => [
+        // through DocumentController after a policy check. Local development: a directory outside
+        // the webroot. Staging/production (DOCUMENTS_STORAGE=s3): a private S3-compatible bucket of
+        // any provider (ADR 0015). Objects are written without a public ACL.
+        'documents' => env('DOCUMENTS_STORAGE', 'local') === 's3' ? [
+            'driver' => 's3',
+            'key' => env('DOCUMENTS_S3_KEY'),
+            'secret' => env('DOCUMENTS_S3_SECRET'),
+            'region' => env('DOCUMENTS_S3_REGION', 'eu-central-1'),
+            'bucket' => env('DOCUMENTS_S3_BUCKET'),
+            'endpoint' => env('DOCUMENTS_S3_ENDPOINT'),
+            'use_path_style_endpoint' => (bool) env('DOCUMENTS_S3_PATH_STYLE', false),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ] : [
             'driver' => 'local',
             'root' => storage_path('app/private/documents'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
+        // Encrypted database backups (ADR 0015). Production: a SEPARATE bucket, preferably at another
+        // provider or region than the server, with credentials that can write but not delete
+        // (retention by the bucket's lifecycle rule). Locally a private directory.
+        'backups' => env('BACKUP_STORAGE', 'local') === 's3' ? [
+            'driver' => 's3',
+            'key' => env('BACKUP_S3_KEY'),
+            'secret' => env('BACKUP_S3_SECRET'),
+            'region' => env('BACKUP_S3_REGION', 'eu-central-1'),
+            'bucket' => env('BACKUP_S3_BUCKET'),
+            'endpoint' => env('BACKUP_S3_ENDPOINT'),
+            'use_path_style_endpoint' => (bool) env('BACKUP_S3_PATH_STYLE', false),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ] : [
+            'driver' => 'local',
+            'root' => storage_path('app/private/backups'),
             'visibility' => 'private',
             'serve' => false,
             'throw' => true,

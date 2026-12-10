@@ -1,0 +1,22 @@
+# Build context for docker/production/Dockerfile. Never send secrets or local state to an image.
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+storage/app/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
+bootstrap/cache/*.php
+tests
+docs
+*.log
+.phpunit.cache
+.DS_Store

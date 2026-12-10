@@ -1,0 +1,106 @@
+# HomeFlow staging/production on one Linux server with Docker (ADR 0015, provider-neutral).
+# Usage and every step: docs/RUNBOOK/DEPLOYMENT.md. Never run this file on a development machine
+# with real data.
+#
+# Configuration comes from the file .env next to this file (from .env.production.example).
+# Only Caddy publishes ports; PostgreSQL, Redis and PHP-FPM are reachable inside Docker only.
+
+name: homeflow
+
+x-app: &app
+    image: homeflow-app:${HOMEFLOW_RELEASE:-latest}
+    build:
+        context: .
+        dockerfile: docker/production/Dockerfile
+        target: app
+    env_file: .env
+    volumes:
+        - storage:/var/www/html/storage
+    restart: unless-stopped
+    depends_on:
+        pgsql:
+            condition: service_healthy
+        redis:
+            condition: service_healthy
+    logging: &logging
+        driver: json-file
+        options:
+            max-size: '20m'
+            max-file: '5'
+
+services:
+    app:
+        <<: *app
+
+    queue:
+        <<: *app
+        command: php artisan queue:work --tries=3 --timeout=90 --max-time=3600
+        stop_grace_period: 120s
+        healthcheck:
+            disable: true
+
+    scheduler:
+        <<: *app
+        command: php artisan schedule:work
+        healthcheck:
+            disable: true
+
+    web:
+        image: homeflow-web:${HOMEFLOW_RELEASE:-latest}
+        build:
+            context: .
+            dockerfile: docker/production/Dockerfile
+            target: web
+        restart: unless-stopped
+        environment:
+            APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN in .env}
+            ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
+        ports:
+            - '80:80'
+            - '443:443'
+            - '443:443/udp'
+        volumes:
+            - caddy_data:/data
+            - caddy_config:/config
+        depends_on:
+            app:
+                condition: service_healthy
+        logging: *logging
+
+    pgsql:
+        image: postgres:17-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: ${DB_DATABASE:?Set DB_DATABASE in .env}
+            POSTGRES_USER: ${DB_USERNAME:?Set DB_USERNAME in .env}
+            POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+        volumes:
+            - pgdata:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+            interval: 10s
+            timeout: 5s
+            retries: 10
+        logging: *logging
+
+    redis:
+        image: redis:7-alpine
+        restart: unless-stopped
+        command: ['redis-server', '--appendonly', 'yes', '--requirepass', '${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}']
+        volumes:
+            - redisdata:/data
+        healthcheck:
+            test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG']
+            interval: 10s
+            timeout: 5s
+            retries: 10
+        environment:
+            REDIS_PASSWORD: ${REDIS_PASSWORD}
+        logging: *logging
+
+volumes:
+    storage:
+    pgdata:
+    redisdata:
+    caddy_data:
+    caddy_config:

@@ -22,6 +22,7 @@ Open <http://localhost:8000>. Readiness check: <http://localhost:8000/health>.
 
 - Installatie en dagelijks gebruik: [docs/RUNBOOK/LOCAL_SETUP.md](docs/RUNBOOK/LOCAL_SETUP.md)
 - Handmatig testen per sprint: [docs/RUNBOOK/SPRINT_TESTING.md](docs/RUNBOOK/SPRINT_TESTING.md)
+- Staging en productie: [docs/RUNBOOK/DEPLOYMENT.md](docs/RUNBOOK/DEPLOYMENT.md), [back-up en herstel](docs/RUNBOOK/BACKUP_RESTORE.md), [incidenten](docs/RUNBOOK/INCIDENT_RESPONSE.md), [release-checklist](docs/RUNBOOK/RELEASE_CHECKLIST.md)
 
 ## Controles
 

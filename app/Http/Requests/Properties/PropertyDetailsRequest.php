@@ -3,8 +3,11 @@
 namespace App\Http\Requests\Properties;
 
 use App\Domain\Properties\Enums\PropertyType;
+use App\Models\Property;
 use App\Support\Address\ValidatesAddress;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -15,6 +18,17 @@ use Illuminate\Validation\Validator;
 class PropertyDetailsRequest extends FormRequest
 {
     use ValidatesAddress;
+
+    /**
+     * Updating: authorize before validating, so an outsider gets 404 instead of validation errors
+     * that would confirm the property exists. Creating is authorized by StorePropertyRequest.
+     */
+    public function authorize(): Response
+    {
+        $property = $this->route('property');
+
+        return $property instanceof Property ? Gate::inspect('update', $property) : Response::allow();
+    }
 
     protected function prepareForValidation(): void
     {
