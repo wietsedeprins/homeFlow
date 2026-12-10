@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireOrganizationContext;
+use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -25,6 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // Signs out other sessions after a password change or reset.
             AuthenticateSession::class,
             EnsureUserIsActive::class,
+            // Owners and admins must have two-factor authentication (ADR 0016).
+            RequireTwoFactor::class,
             SecurityHeaders::class,
             HandleInertiaRequests::class,
         ]);

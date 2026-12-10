@@ -31,6 +31,10 @@ beforeEach(function () {
     $this->seed(DatabaseSeeder::class);
     $this->company = Organization::query()->where('slug', 'demo-installaties')->firstOrFail();
     $this->manager = User::query()->where('email', 'eigenaar@homeflow.test')->firstOrFail();
+    // The demo owner must use two-factor authentication (ADR 0016).
+    $this->manager->forceFill(User::factory()->withTwoFactor()->make()->only([
+        'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at',
+    ]))->save();
     $this->homeowner = User::query()->where('email', 'home@homeflow.test')->firstOrFail();
 });
 

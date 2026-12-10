@@ -26,6 +26,17 @@ enum OrganizationRole: string
     }
 
     /**
+     * Roles that must use two-factor authentication (ADR 0016): they manage members,
+     * access and billing for the whole organization.
+     *
+     * @return list<self>
+     */
+    public static function requiringTwoFactor(): array
+    {
+        return [self::Owner, self::Admin];
+    }
+
+    /**
      * Technicians get no property access through an organization-wide grant; they only see the
      * work orders assigned to them (ADR 0012).
      *

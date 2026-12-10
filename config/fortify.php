@@ -116,6 +116,7 @@ return [
 
     'limiters' => [
         'login' => 'login',
+        'two-factor' => 'two-factor',
     ],
 
     /*
@@ -148,7 +149,12 @@ return [
         Features::emailVerification(),
         Features::updateProfileInformation(),
         Features::updatePasswords(),
-        // MFA (ID-007/ID-008) follows in a later sprint; see docs/ADR/0006-authentication-and-organization-context.md.
+        // TOTP with recovery codes (ADR 0016). Enabling needs a recent password confirmation and
+        // a valid code before it counts; owners and admins must have it (RequireTwoFactor).
+        Features::twoFactorAuthentication([
+            'confirm' => true,
+            'confirmPassword' => true,
+        ]),
     ],
 
 ];
