@@ -1,10 +1,10 @@
 <?php
 
+use App\Domain\Identity\Notifications\QueuedResetPassword;
+use App\Domain\Identity\Notifications\QueuedVerifyEmail;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Support\Audit\AuditEvent;
-use Illuminate\Auth\Notifications\ResetPassword;
-use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 
@@ -22,7 +22,7 @@ it('registers a personal account without an organization and sends a verificatio
 
     expect($user->organizations()->count())->toBe(0)
         ->and($user->hasVerifiedEmail())->toBeFalse();
-    Notification::assertSentTo($user, VerifyEmail::class);
+    Notification::assertSentTo($user, QueuedVerifyEmail::class);
     expect(AuditLog::query()->where('event', AuditEvent::REGISTERED)->count())->toBe(1);
 });
 
@@ -122,7 +122,7 @@ it('gives the same answer for known and unknown addresses on forgot-password', f
     $unknown->assertSessionHasNoErrors();
 
     expect(session('status'))->toBe($knownStatus)->not->toBeNull();
-    Notification::assertSentTo($user, ResetPassword::class);
+    Notification::assertSentTo($user, QueuedResetPassword::class);
     Notification::assertCount(1);
 });
 
@@ -132,7 +132,7 @@ it('resets the password with a valid token', function () {
     $this->post('/forgot-password', ['email' => 'reset@example.test']);
 
     $token = null;
-    Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use (&$token) {
+    Notification::assertSentTo($user, QueuedResetPassword::class, function (QueuedResetPassword $notification) use (&$token) {
         $token = $notification->token;
 
         return true;
@@ -191,5 +191,5 @@ it('requires re-verification after an e-mail change', function () {
     $user->refresh();
     expect($user->email)->toBe('nieuw@example.test')
         ->and($user->hasVerifiedEmail())->toBeFalse();
-    Notification::assertSentTo($user, VerifyEmail::class);
+    Notification::assertSentTo($user, QueuedVerifyEmail::class);
 });

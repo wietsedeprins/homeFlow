@@ -1759,3 +1759,236 @@ make demo
 ```bash
 make down
 ```
+
+## Sprint 11 -- Hardening en release
+
+**Doel:** controleren dat de securityverbeteringen werken (CSP, headers, isolatie), dat de
+productie-opstelling start, dat een back-up versleuteld wordt gemaakt en hersteld kan worden, en
+dat de monitoring de juiste status geeft (ADR 0015).
+
+### 1. Voorbereiden
+
+```bash
+cd homeFlow
+```
+
+```bash
+git checkout main
+```
+
+```bash
+git pull
+```
+
+`make setup` voert de nieuwe migration uit (`backup_runs`) en installeert het nieuwe
+Composer-pakket (S3):
+
+```bash
+make setup
+```
+
+```bash
+make demo
+```
+
+### 2. Automatische controles
+
+```bash
+make check
+```
+
+✅ Verwacht: alles groen, Pest meldt `1 skipped, 394 passed`. In het lokale Docker-image wordt één test
+overgeslagen: de end-to-end-hersteltest, omdat pg_dump daar versie 15 is en de server 17. Die
+test draait in de productie-opstelling hieronder (deel E).
+
+### 3. Handmatige tests in de browser (ontwikkelomgeving)
+
+**A. Security headers**
+
+1. Open <http://localhost:8000/login>, en daarna de ontwikkelaarstools (Safari: Ontwikkel → Toon
+   webinspecteur) → **Netwerk** → het document `login` → **Headers**.
+   ✅ Je ziet:
+   - `Content-Security-Policy` met `script-src 'self' 'nonce-…'`, zonder `unsafe-inline`;
+   - `Permissions-Policy`, `X-Frame-Options: DENY` en `Cross-Origin-Opener-Policy`.
+   - Geen `Strict-Transport-Security`: lokaal is er geen HTTPS.
+2. Meld aan als `eigenaar@homeflow.test` en klik door Woningen, Klanten, Werkorders en
+   Abonnement.
+   ✅ De **Console** toont geen meldingen "Refused to …" (CSP). De groene voortgangsbalk bovenaan
+   verschijnt bij het navigeren.
+3. Open `http://localhost:8000/properties/00000000-0000-7000-8000-000000000000`.
+   ✅ Een opgemaakte 404-pagina, geen kale tekst.
+
+**B. Snellere dashboards**
+
+Meld aan als `home@homeflow.test`.
+✅ Het dashboard toont dezelfde kaarten als vroeger, met dezelfde tellers: *Ons huis* met 2
+installaties, 5 documenten, 1 open werkorder en "Te laat: Dakgoten reinigen".
+
+**C. Health details**
+
+Zet in `.env` de regel `HOMEFLOW_HEALTH_TOKEN=lokaal-token-0123456789abcdef0123456789` en herstart:
+
+```bash
+make restart
+```
+
+```bash
+curl -s http://localhost:8000/health/details
+```
+
+✅ `404`, zonder token.
+
+```bash
+curl -s -H "Authorization: Bearer lokaal-token-0123456789abcdef0123456789" http://localhost:8000/health/details
+```
+
+✅ JSON met `database`, `cache`, `documents_storage`, `scheduler`, `queue`, `disk` en `backup`.
+- `scheduler` en `queue` zijn `ok` binnen 5 minuten nadat `make up` draait.
+- `backup` is `warn` met de reden `disabled`: lokaal staan back-ups uit.
+
+**D. Release-check**
+
+```bash
+docker compose exec app php artisan homeflow:release-check
+```
+
+✅ Een tabel met ❌ bij onder meer APP_DEBUG, HTTPS, documentopslag en back-ups, en de melding
+"niet releasen": lokaal is geen productieconfiguratie. Er staat geen enkel wachtwoord of sleutel
+in de uitvoer.
+
+**E. De productie-opstelling lokaal proberen (optioneel, ±15 minuten)**
+
+Zo test je het productie-image, Caddy met HTTPS, de back-up en de hersteltest op je Mac. Gebruik
+een **aparte map**, zodat de `.env` van je ontwikkelomgeving niet verandert. De poorten 80 en
+443 moeten vrij zijn.
+
+1. Maak een aparte kopie van de code:
+
+   ```bash
+   git clone "$(pwd)" ~/homeflow-prodtest
+   ```
+
+   ```bash
+   cd ~/homeflow-prodtest
+   ```
+
+2. Maak een back-upsleutel voor deze test:
+
+   ```bash
+   brew install age
+   ```
+
+   ```bash
+   age-keygen -o ~/homeflow-test-backup.key
+   ```
+
+3. Maak de configuratie:
+
+   ```bash
+   cp .env.production.example .env
+   ```
+
+   Pas daarna in `.env` aan:
+   - `APP_ENV=staging`;
+   - `APP_URL=https://localhost` en `APP_DOMAIN=localhost`;
+   - `DB_PASSWORD` en `REDIS_PASSWORD`: een willekeurige waarde;
+   - `DOCUMENTS_STORAGE=local` en `BACKUP_STORAGE=local`;
+   - `BACKUP_AGE_RECIPIENT`: de regel `age1…` uit `~/homeflow-test-backup.key`;
+   - `HOMEFLOW_HEALTH_TOKEN=test-0123456789abcdef0123456789abcdef`;
+   - `MAIL_MAILER=log`;
+   - `MOLLIE_KEY=test_dummy`.
+
+4. Genereer de app-sleutel en zet hem als `APP_KEY` in `.env`:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml run --rm --no-deps --entrypoint php app artisan key:generate --show
+   ```
+
+5. Bouw en start:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml build
+   ```
+
+   ```bash
+   docker compose -f docker-compose.prod.yml up -d pgsql redis
+   ```
+
+   ```bash
+   docker compose -f docker-compose.prod.yml run --rm app php artisan migrate --force
+   ```
+
+   ```bash
+   docker compose -f docker-compose.prod.yml up -d
+   ```
+
+6. Open <https://localhost>. Caddy gebruikt lokaal een eigen certificaat: aanvaard de
+   waarschuwing.
+   ✅ De welkomstpagina. De headers bevatten nu ook `Strict-Transport-Security`. Registreer een
+   testaccount: de verificatiemail staat in de logs (`docker compose -f docker-compose.prod.yml
+   logs queue`).
+
+7. Back-up:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml exec app php artisan homeflow:backup
+   ```
+
+   ✅ "Back-up gemaakt: database/homeflow-staging-….dump.age".
+
+   ```bash
+   docker compose -f docker-compose.prod.yml exec app sh -c 'head -c 21 storage/app/private/backups/database/*.age; echo'
+   ```
+
+   ✅ `age-encryption.org/v1`: het bestand is versleuteld.
+
+8. Hersteltest:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml run --rm -v ~/homeflow-test-backup.key:/run/secrets/backup.key:ro app php artisan homeflow:backup-verify --identity=/run/secrets/backup.key
+   ```
+
+   ✅ "Hersteltest geslaagd", met een tabel waarin de aantallen van de back-up en van nu gelijk
+   zijn.
+
+9. Health:
+
+   ```bash
+   curl -sk -H "Authorization: Bearer test-0123456789abcdef0123456789abcdef" https://localhost/health/details
+   ```
+
+   ✅ Na ±5 minuten is alles `ok`, ook `backup`.
+
+### 4. Negatieve tests
+
+| # | Test | ✅ Verwacht |
+| - | ---- | ---------- |
+| 1 | `curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer fout" http://localhost:8000/health/details` | `404` |
+| 2 | Als `ander@homeflow.test` een woning-URL van Demo Installaties openen en het formulier "Bijwerken" sturen (gedekt door `RouteIsolationTest`) | `404`, geen validatiefouten |
+| 3 | `homeflow:backup` zonder `BACKUP_AGE_RECIPIENT` (ontwikkelomgeving) | Fout "BACKUP_AGE_RECIPIENT is not set": er wordt nooit een onversleutelde back-up gemaakt |
+| 4 | In de productie-opstelling (E) met `APP_ENV=production`: `php artisan homeflow:backup-verify --identity=/x` | "Voer de hersteltest uit op staging of lokaal, niet in productie." |
+| 5 | In E: `curl -sk -o /dev/null -w "%{http_code}" https://localhost/.env` | `404` |
+| 6 | In E: `docker compose -f docker-compose.prod.yml ps`: welke poorten zijn open? | Alleen `web` (80/443); geen 5432, 6379 of 9000 |
+| 7 | In E: scheduler stoppen (`docker compose -f docker-compose.prod.yml stop scheduler`), 4 minuten wachten, health details opvragen | HTTP 503, `scheduler: fail` |
+
+### 5. Opruimen
+
+Productie-opstelling (E), inclusief de volumes:
+
+```bash
+cd ~/homeflow-prodtest && docker compose -f docker-compose.prod.yml down -v
+```
+
+```bash
+rm -rf ~/homeflow-prodtest ~/homeflow-test-backup.key
+```
+
+Ontwikkelomgeving: verwijder `HOMEFLOW_HEALTH_TOKEN` uit `.env` als je wil, en dan:
+
+```bash
+cd homeFlow && make demo
+```
+
+```bash
+make down
+```

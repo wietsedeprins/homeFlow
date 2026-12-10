@@ -693,6 +693,20 @@ Voor MVP wordt een voorlopig doel voorgesteld van RPO maximaal 24 uur en
 RTO maximaal 8 uur. Deze doelen moeten worden bevestigd op basis van
 bedrijfsrisico en hostingkeuze.
 
+*Implementatie (Sprint 11, ADR 0015):*
+- **Opstelling:** `docker-compose.prod.yml` met Caddy (HTTPS), PHP-FPM, queue, scheduler,
+  PostgreSQL 17 en Redis, op een Linux-server naar keuze.
+- **Documenten:** een private S3-bucket (`DOCUMENTS_STORAGE=s3`).
+- **Back-ups:** `homeflow:backup` (dagelijks, age-versleuteld, aparte bucket) en
+  `homeflow:backup-verify` (hersteltest op staging). RPO 24 uur en RTO 8 uur zijn bevestigd.
+- **Monitoring:** `/health/details` met een token. Controleert database, cache, opslag, de
+  heartbeats van de scheduler en de queue, mislukte jobs, schijfruimte en de leeftijd van de
+  back-up. Een externe uptime-dienst controleert het endpoint.
+- **Logs:** JSON naar stderr.
+- **Configuratie:** `homeflow:release-check` controleert ze vóór een release.
+- **Runbooks:** DEPLOYMENT, BACKUP_RESTORE, INCIDENT_RESPONSE, RELEASE_CHECKLIST en UAT in
+  `docs/RUNBOOK/`.
+
 ------------------------------------------------------------------------
 
 ## 16. Testarchitectuur
@@ -745,15 +759,15 @@ Niet voortijdig optimaliseren. Meet eerst bottlenecks.
 ## 19. Technische beslissingen die vóór implementatie bevestigd moeten worden
 
 1.  Definitieve Laravel/PHP-versies.
-2.  Hostingprovider en regio.
-3.  S3-opslagprovider.
-4.  E-mailprovider.
-5.  Stripe-geschiktheid voor de gewenste Belgische facturatieflow.
+2.  Hostingprovider en regio. *Beslist: provider-neutraal, EU (ADR 0015).*
+3.  S3-opslagprovider. *Beslist: elke S3-compatibele provider (ADR 0015).*
+4.  E-mailprovider. *Beslist: provider-neutraal via SMTP (ADR 0015).*
+5.  Stripe-geschiktheid voor de gewenste Belgische facturatieflow. *Beslist: Mollie (ADR 0014).*
 6.  RLS direct invoeren of als tweede beveiligingslaag na eerste
     policy-tests.
 7.  Exacte eigendoms- en woningoverdrachtsregels.
 8.  Definitieve access-grant scopes.
-9.  Back-updoelen en retentie.
+9.  Back-updoelen en retentie. *Beslist: dagelijks, 30 dagen, RPO 24 uur, RTO 8 uur (ADR 0015).*
 10. Browser- en toestelondersteuning.
 
 ------------------------------------------------------------------------

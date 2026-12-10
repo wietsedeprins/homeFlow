@@ -223,8 +223,16 @@ worden gevalideerd met een Belgische privacyjurist of DPO.
 -   Toegang tot secrets beperken.
 -   Gecompromitteerde credentials onmiddellijk intrekken.
 
-Voorlopige richtwaarden: RPO 24 uur, RTO 8 uur. Bevestigen op basis van
-klantimpact.
+Richtwaarden: RPO 24 uur, RTO 8 uur (bevestigd op 10/12/2026, ADR 0015).
+
+**Stand Sprint 11 (ADR 0015):**
+- **Back-up:** elke nacht `pg_dump`, meteen versleuteld met age voor een publieke sleutel. De
+  privésleutel staat niet op de server, dus een inbreker kan de back-ups niet lezen.
+  Bestemming: een aparte bucket.
+- **Hersteltest:** alleen op staging of lokaal, en geregistreerd in `backup_runs`.
+- **Documenten:** een private bucket met versioning.
+- **Runbooks:** `docs/RUNBOOK/BACKUP_RESTORE.md`, `INCIDENT_RESPONSE.md` (met de meldplicht van
+  72 uur) en `DEPLOYMENT.md`.
 
 ## 10. Release blockers
 
@@ -232,3 +240,51 @@ Geen productie-release bij: - Kritieke/high autorisatielekken. -
 Onbeveiligde documenttoegang. - Onvoorspelbare QR-tokens. - Ontbrekende
 back-up/restore. - Onveilige secrets. - Niet-idempotente
 betaalwebhooks. - Ontbrekende privacy- en contractuele basis.
+
+Het afvinken gebeurt per release in `docs/RUNBOOK/RELEASE_CHECKLIST.md`.
+
+## 11. Security review Sprint 11 (10 december 2026)
+
+Gericht nagekeken (CLAUDE.md, prompt C):
+- cross-tenant toegang en IDOR;
+- woningtoegang en documentdownloads;
+- QR-tokens;
+- mass assignment, inputvalidatie, CSRF en XSS;
+- webhooks;
+- logging van persoonsgegevens;
+- headers en infrastructuur.
+
+| # | Ernst | Bevinding | Herstel |
+| - | ----- | --------- | ------- |
+| 1 | Hoog (productie) | Achter een reverse proxy zou Laravel elk verzoek aan het IP-adres van de proxy toeschrijven. Alle rate limits (login, uitnodigingen, QR, webhook) worden dan gedeeld door alle gebruikers: één aanvaller blokkeert de login voor iedereen. HTTPS werd ook niet herkend (`secure`-cookies, HSTS) | `config/trustedproxy.php` met `TRUSTED_PROXIES`; test in `SecurityHeadersTest`; gecontroleerd door `homeflow:release-check` |
+| 2 | Middel | Geen Content-Security-Policy: een eventuele XSS kon vrij scripts laden | CSP met een nonce per request, zonder `unsafe-inline` of `unsafe-eval`, `frame-ancestors 'none'`, `object-src 'none'`. De voortgangsbalk van Inertia en de foutpagina's krijgen de nonce. Documentpreviews houden hun eigen, strengere sandbox-policy |
+| 3 | Middel | Geen HSTS en geen Permissions-Policy | HSTS (1 jaar) zodra over HTTPS; Permissions-Policy zonder camera, micro, locatie of betaling; Cross-Origin-Opener-Policy |
+| 4 | Middel | De verificatie- en resetmails werden synchroon verstuurd. Het verschil in responstijd tussen bekende en onbekende adressen kon verraden wie een account heeft, en een trage mailprovider liet de registratie mislukken | Via de queue (`QueuedVerifyEmail`, `QueuedResetPassword`) |
+| 5 | Laag | Bij woning bijwerken, iemand uitnodigen, toegang verlenen en een rol wijzigen werd de invoer gevalideerd vóór de autorisatie. Een buitenstaander kreeg zo validatiefouten (302) in plaats van 404, wat bevestigde dat het id bestaat. Er lekten geen gegevens en ids zijn UUIDv7 | `authorize()` in de Form Requests; gedekt door de route-sweep |
+| 6 | Info | Caddy-access-logs zouden URL's met uitnodigings-, reset- en QR-tokens bewaren | Geen access log in Caddy; de app logt geen URL's met tokens |
+
+**Geen bevinding:**
+- Alle `whereRaw`/`orderByRaw` gebruiken bindings of vaste tekst. Er is geen `v-html` en geen
+  `{!! !!}`.
+- Modellen gebruiken `$guarded = ['*']`.
+- De webhook leest de betaling opnieuw bij Mollie en is idempotent (Sprint 10).
+- Uploads worden gecontroleerd op inhoud (MIME) en grootte (Sprint 5).
+
+**Nieuwe tests:**
+- `tests/Feature/Security/RouteIsolationTest.php`: **elke** route met een resource-id (meer dan
+  60) wordt door een buitenstaand bedrijf en een buitenstaande woningeigenaar aangeroepen, met
+  echte ids van de demodata. Verwacht: altijd 403 of 404, en geen enkele wijziging in de
+  database (fingerprint van elke tabel). Een nieuwe route met een onbekende parameter laat de
+  test falen tot ze is toegevoegd.
+- `tests/Feature/Performance/QueryCountTest.php`: het aantal query's per pagina groeit niet mee
+  met de data. Dat vond en loste een N+1 op in het Home-dashboard (61 → 9 query's bij 7 woningen)
+  en in de woninglijst van een eigenaar.
+
+**Restrisico's en open punten:**
+- Geen MFA (ADR 0006).
+- Geen malwarescan van uploads.
+- Bewaartermijnen van het auditlog en de logs zijn nog niet vastgelegd.
+- Privacyverklaring, voorwaarden en verwerkersovereenkomst moeten er zijn vóór de eerste
+  betalende klant.
+- Er is nog geen externe penetratietest; aan te raden vóór een bredere lancering.
+

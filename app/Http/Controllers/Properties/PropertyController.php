@@ -58,13 +58,18 @@ class PropertyController extends Controller
         $request->validate(['q' => ['nullable', 'string', 'max:100']]);
         $term = $request->string('q')->toString();
 
+        // The user's own ownership/membership is eager loaded: no query per property.
         $personal = $this->access->personalProperties($user)
             ->tap(fn (Builder $query) => $this->search($query, $term))
+            ->with([
+                'ownerships' => fn ($query) => $query->where('user_id', $user->id)->current(),
+                'memberships' => fn ($query) => $query->where('user_id', $user->id)->active(),
+            ])
             ->orderBy('name')
             ->get()
             ->map(fn (Property $property) => [
                 ...$this->summary($property),
-                'relation' => $this->access->isOwner($user, $property) ? 'Eigenaar' : $this->memberRoleLabel($user, $property),
+                'relation' => $property->ownerships->isNotEmpty() ? 'Eigenaar' : ($property->memberships->first()?->role->label() ?? ''),
             ])
             ->values();
 
@@ -417,13 +422,6 @@ class PropertyController extends Controller
             'permissionOptions' => AccessPermission::options(),
             'invitationExpireHours' => config()->integer('homeflow.invitations.expire_hours'),
         ];
-    }
-
-    private function memberRoleLabel(User $user, Property $property): string
-    {
-        $membership = $property->memberships()->active()->where('user_id', $user->id)->first();
-
-        return $membership?->role->label() ?? '';
     }
 
     private function user(Request $request): User
