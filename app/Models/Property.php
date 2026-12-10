@@ -101,6 +101,12 @@ class Property extends Model
         return $this->hasMany(PropertyInvitation::class);
     }
 
+    /** @return HasMany<Asset, $this> */
+    public function assets(): HasMany
+    {
+        return $this->hasMany(Asset::class);
+    }
+
     /** @return BelongsToMany<Customer, $this> */
     public function customers(): BelongsToMany
     {

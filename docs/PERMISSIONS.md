@@ -1,6 +1,6 @@
 # HomeFlow -- Rollen en permissies
 
-**Versie:** Sprint 3 · **Datum:** 10 december 2026
+**Versie:** Sprint 4 · **Datum:** 10 december 2026
 
 Dit document beschrijft wat elke rol mag. De bron van waarheid in code is
 `OrganizationRole::permissions()` (rollen → `OrganizationPermission`),
@@ -66,6 +66,8 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 | Eerste eigenaar uitnodigen              |    ✅    |              ❌               |     alleen steward⁵    |    ❌ (404)   |
 | Gearchiveerde woning bekijken           |    ✅    |              ✅               |     alleen steward⁵    |    ❌ (404)   |
 | Gearchiveerde woning bewerken / delen   |    ❌    |              ❌               |           ❌           |    ❌ (404)   |
+| Installaties bekijken                   |    ✅    |              ✅               |           ✅           |    ❌ (404)   |
+| Installatie toevoegen, wijzigen, archiveren⁶ | ✅  |           ❌ (403)            | alleen bij *Bewerken*  |    ❌ (404)   |
 
 ¹ Plus de organisatierol uit §2, en alleen in de context van die organisatie.
 ² Je ziet alleen je eigen e-mailadres.
@@ -73,6 +75,7 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 ⁴ Alleen de eigenaar trekt de toegang van een bedrijf in.
 ⁵ Steward: de organisatie met een grant *Bewerken* op een woning **zonder eigenaar**, voor een
   rol met `properties.create` (owner, admin, manager). Vervalt zodra een eigenaar aanvaardt.
+⁶ Niet bij een gearchiveerde woning of installatie (ADR 0008). Technici: pas via werkorders.
 
 ## 4. Vaste regels
 
@@ -86,7 +89,8 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 - Een woning heeft een eigenaar, of (na registratie door een bedrijf) een steward-organisatie
   tot de eerste eigenaar aanvaardt. Een eigenaar vertrekt nooit als laatste eigenaar.
 - Een gearchiveerde woning is alleen-lezen en onzichtbaar voor organisaties, behalve de steward.
-- Records van een andere woning (eigenaars, leden, uitnodigingen, grants) geven **404**.
+- Records van een andere woning (eigenaars, leden, uitnodigingen, grants, installaties) geven **404**.
+- Een installatie geeft nooit eigen toegang: rechten volgen altijd de woning.
 
 ## 5. Nog niet geïmplementeerd
 

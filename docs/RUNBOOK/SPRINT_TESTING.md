@@ -629,3 +629,158 @@ make demo
 ```bash
 make down
 ```
+
+## Sprint 4 -- Installaties
+
+**Doel:** controleren dat een woning meerdere installaties kan hebben met categoriespecifieke
+velden, dat alleen bevoegde gebruikers ze wijzigen en dat categorieën uitbreidbaar zijn zonder
+schemawijziging (ADR 0008).
+
+### 1. Voorbereiden
+
+```bash
+cd homeFlow
+```
+
+```bash
+git checkout main
+```
+
+```bash
+git pull
+```
+
+```bash
+make setup
+```
+
+`make setup` voert de nieuwe migrations uit; de laatste laadt de 11 installatiecategorieën.
+Demodata laden (dit **leegt de lokale database**):
+
+```bash
+make demo
+```
+
+Nieuw in de demodata:
+
+| Woning | Installaties |
+| ------ | ------------ |
+| *Ons huis* | *Warmtepomp* (toegevoegd door Demo Installaties, garantie geldig), *Zonnepanelen* (garantie verlopen), *Oude gasketel (vervangen)* (gearchiveerd) |
+| *Nieuwbouw kavel 7* | *Laadpaal oprit* |
+
+### 2. Automatische controles
+
+```bash
+make check
+```
+
+✅ Verwacht: alles groen, Pest meldt `195 passed`.
+
+Categorieën controleren:
+
+```bash
+docker compose exec pgsql psql -U homeflow -d homeflow -c "select c.name, count(f.id) as velden, c.is_active from asset_categories c left join asset_category_fields f on f.asset_category_id = c.id group by c.id order by c.sort_order;"
+```
+
+✅ 11 categorieën, van *Verwarmingsketel* tot *Andere installatie*, allemaal actief.
+
+### 3. Handmatige tests in de browser
+
+**A. Installaties bekijken**
+
+1. Meld aan als `home@homeflow.test` (Henk) en open *Ons huis*.
+   ✅ Sectie **Installaties** met drie installaties:
+   - *Warmtepomp* met "garantie tot …";
+   - *Zonnepanelen* met "garantie verlopen …";
+   - *Oude gasketel* in het grijs met "Gearchiveerd".
+2. Open *Warmtepomp*.
+   ✅ Je ziet:
+   - status *In gebruik*, merk en model, serienummer en de garantie met "geldig";
+   - de technische gegevens Type *Lucht-water*, Vermogen *8 kW* en Koudemiddel *R32*.
+
+**B. Installatie toevoegen met categoriespecifieke velden**
+
+1. Als Henk op *Ons huis*: klik **Installatie toevoegen**. Kies categorie *Laadpaal*.
+   ✅ Onder *Technische gegevens* verschijnen *Laadvermogen (kW)*, *Aantal laadpunten (optioneel)*
+   en *Slim laden*.
+2. Wissel naar *Thuisbatterij*. ✅ Nu alleen *Capaciteit (kWh)*.
+3. Terug naar *Laadpaal*. Naam `Laadpaal garage`, laadvermogen `7.4`, vink *Slim laden* aan,
+   installatiedatum vandaag → **Installatie toevoegen**.
+   ✅ Detailpagina "De installatie is toegevoegd." met *Laadvermogen 7,4 kW* en *Slim laden Ja*.
+4. Klik **Bewerken** en zet een garantiedatum vóór de installatiedatum (typ ze in) → **Opslaan**.
+   ✅ De browser weigert de datum al. De server weigert ze ook ("De garantie kan niet eindigen vóór
+   de installatiedatum."); dat is getest in `tests/Feature/Assets/AssetTest.php`.
+5. Zet de status op *Buiten gebruik* → **Opslaan**. ✅ Gele status *Buiten gebruik*.
+
+**C. Archiveren en herstellen**
+
+1. Op *Laadpaal garage*: **Installatie archiveren** → bevestig.
+   ✅ Grijze balk, geen **Bewerken**. Op de woning staat ze onderaan als *Gearchiveerd*.
+2. **Herstellen**. ✅ De status is nog steeds *Buiten gebruik*.
+
+**D. Bedrijf met grant *Bewerken***
+
+1. Privévenster: meld aan als `eigenaar@homeflow.test` (Olivia). Open *Ons huis*.
+   ✅ Je ziet de installaties en de knop **Installatie toevoegen**.
+2. Voeg een *Verwarmingsketel* toe met brandstof *Aardgas* en vermogen `24`. ✅ Dat lukt.
+
+**E. Audit log**
+
+```bash
+docker compose exec pgsql psql -U homeflow -d homeflow -c "select event, created_at from audit_logs where event like 'asset.%' order by created_at desc limit 10;"
+```
+
+✅ Je ziet `asset.created`, `asset.updated`, `asset.archived` en `asset.restored`. Serienummers
+of omschrijvingen staan niet in de metadata:
+
+```bash
+docker compose exec pgsql psql -U homeflow -d homeflow -c "select event, metadata from audit_logs where event = 'asset.updated' limit 3;"
+```
+
+**F. Categorie toevoegen zonder schemawijziging (optioneel)**
+
+1. Voeg in `config/asset_categories.php` onderaan (vóór `'other'`) toe:
+   `'rainwater_tank' => ['name' => 'Regenwaterput', 'fields' => ['volume_l' => ['label' => 'Inhoud', 'type' => 'integer', 'unit' => 'liter']]],`
+2. Synchroniseer:
+
+   ```bash
+   docker compose exec app php artisan assets:sync-categories
+   ```
+
+   ✅ "12 categorieën en 23 velden gesynchroniseerd." In het formulier staat *Regenwaterput*.
+3. Maak de wijziging ongedaan:
+
+   ```bash
+   git checkout config/asset_categories.php
+   ```
+
+   ```bash
+   docker compose exec app php artisan assets:sync-categories
+   ```
+
+   ✅ *Regenwaterput* is niet meer kiesbaar. Bestaande installaties van die categorie houden ze.
+
+### 4. Negatieve tests
+
+Kopieer eerst als Henk de URL van de installatie *Warmtepomp*. Ze eindigt op `/assets/<code>`.
+
+| # | Test | ✅ Verwacht |
+| - | ---- | ---------- |
+| 1 | Meld aan als `familie@homeflow.test` (Fien) en open *Ons huis* → *Warmtepomp* | Alleen lezen: geen **Installatie toevoegen**, geen **Bewerken**, geen **Archiveren** |
+| 2 | Als Fien de URL + `/edit` openen | 403 |
+| 3 | Als `technicus@homeflow.test` de URL van *Warmtepomp* openen | 404 |
+| 4 | Als `ander@homeflow.test` de URL openen | 404 |
+| 5 | Vervang in de URL het id van *Ons huis* door dat van *Vakantiewoning* (als Henk) | 404: de installatie hoort niet bij die woning |
+| 6 | Henk archiveert *Ons huis*; open daarna *Warmtepomp* | Leesbaar, maar geen **Bewerken** en geen **Installatie toevoegen**. Herstel *Ons huis* daarna |
+| 7 | Henk trekt de grant van *Demo Installaties* in; Olivia ververst *Warmtepomp* | 404 |
+| 8 | Installatie toevoegen met een installatiedatum in de toekomst (typ ze in) | De browser weigert de datum; de server weigert ze ook ("De installatiedatum kan niet in de toekomst liggen.", automatisch getest) |
+
+### 5. Opruimen
+
+```bash
+make demo
+```
+
+```bash
+make down
+```

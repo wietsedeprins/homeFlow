@@ -199,6 +199,19 @@ class PropertyAccess
             ->where(fn (Builder $q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()));
     }
 
+    /**
+     * The organization through which the user acts on this property: null for owners and members,
+     * otherwise the current organization (for audit logs and history, never for access).
+     */
+    public function actingOrganization(User $user, Property $property): ?Organization
+    {
+        if ($this->isOwner($user, $property) || $this->isMember($user, $property)) {
+            return null;
+        }
+
+        return $this->context->resolve($user)?->organization;
+    }
+
     /** Whether this member may register properties for the organization (ADR 0007). */
     public function canRegisterFor(?OrganizationMember $membership): bool
     {

@@ -76,6 +76,16 @@ versleuteld op de queue gezet en noemen het adres van de woning niet.
 - Zoektermen worden als literal behandeld (LIKE-wildcards ge-escaped) en via bindings
   doorgegeven.
 
+**Stand Sprint 4 (ADR 0008):**
+
+- Installaties hebben geen eigen toegangsregels. `AssetPolicy` vraagt alles aan `PropertyAccess`,
+  dus intrekken of archiveren van de woning werkt meteen ook voor de installaties.
+- Een installatie via een andere woning opvragen geeft 404 (scoped bindings).
+- `property_id`, `created_by_organization_id` en de categoriewaarden zijn niet mass assignable.
+- De categoriewaarden worden server-side gevalideerd en getypeerd; onbekende sleutels vallen weg.
+- De Form Request autoriseert vóór de validatie.
+- Het auditlog bevat geen serienummers of omschrijvingen, alleen veldnamen.
+
 ## 5. Documentbeveiliging
 
 -   Private bucket.

@@ -76,4 +76,12 @@ final class AuditEvent
     public const CUSTOMER_PROPERTY_LINKED = 'customer.property_linked';
 
     public const CUSTOMER_PROPERTY_UNLINKED = 'customer.property_unlinked';
+
+    public const ASSET_CREATED = 'asset.created';
+
+    public const ASSET_UPDATED = 'asset.updated';
+
+    public const ASSET_ARCHIVED = 'asset.archived';
+
+    public const ASSET_RESTORED = 'asset.restored';
 }
