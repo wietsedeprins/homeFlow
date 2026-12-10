@@ -72,6 +72,8 @@ class HandleInertiaRequests extends Middleware
                         'update' => $membership->role->canUpdateOrganization(),
                         'manageMembers' => $membership->role->canManageMembers(),
                         'viewCustomers' => $membership->role->can(OrganizationPermission::ViewCustomers),
+                        // Every member sees the menu item: technicians get their own assigned work.
+                        'viewAllWorkOrders' => $membership->role->can(OrganizationPermission::ViewWorkOrders),
                     ],
                 ];
             },

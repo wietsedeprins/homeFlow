@@ -8,6 +8,7 @@ use App\Domain\Organizations\Enums\OrganizationRole;
 use App\Domain\Properties\Actions\CreateOrganizationProperty;
 use App\Domain\Properties\Enums\PropertyRole;
 use App\Domain\QrCodes\Actions\ManageQrCode;
+use App\Domain\WorkOrders\Actions\ManageWorkOrder;
 use App\Models\Asset;
 use App\Models\AssetCategory;
 use App\Models\AssetQrCode;
@@ -260,6 +261,29 @@ class DatabaseSeeder extends Seeder
 
         $gutters = $this->maintenancePlan($house, $homeowner, ['title' => 'Dakgoten reinigen', 'interval_value' => 6, 'interval_unit' => 'month'], null, now()->subDays(9)->toDateString());
         $this->maintenanceTask($gutters, now()->subDays(9)->toDateString());
+
+        // Sprint 8: work orders of Demo Installaties (which has an Edit grant on Ons huis).
+        $workOrders = app(ManageWorkOrder::class);
+        $workOrders->create($owner, $installer, $house, [
+            'title' => 'Storing warmtepomp',
+            'description' => 'Het toestel geeft foutcode E12 en schakelt af.',
+            'priority' => 'high',
+            'scheduled_on' => now()->addDays(2)->toDateString(),
+        ], $heatPump->id, $technician->id);
+
+        // Completed last month; set directly so seeding sends no e-mail to the owner.
+        $done = $workOrders->create($owner, $installer, $house, [
+            'title' => 'Dakgoot herstellen',
+            'priority' => 'normal',
+            'scheduled_on' => now()->subMonth()->toDateString(),
+        ], null, $technician->id);
+        $done->forceFill([
+            'status' => 'completed',
+            'started_at' => now()->subMonth(),
+            'completed_at' => now()->subMonth()->addHours(2),
+            'completed_by_user_id' => $technician->id,
+            'report' => 'Lek aan de linker dakgoot gedicht.',
+        ])->save();
     }
 
     /**

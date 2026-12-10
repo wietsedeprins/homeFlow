@@ -1271,3 +1271,149 @@ make demo
 ```bash
 make down
 ```
+
+## Sprint 8 -- Werkorders
+
+**Doel:** controleren dat een manager een werkorder maakt en toewijst, dat een technicus alleen
+het toegewezen werk ziet en uitvoert, dat afronden gelogd wordt en dat de eigenaar een mail krijgt
+(ADR 0012).
+
+### 1. Voorbereiden
+
+```bash
+cd homeFlow
+```
+
+```bash
+git checkout main
+```
+
+```bash
+git pull
+```
+
+`make setup` voert de nieuwe migration uit:
+
+```bash
+make setup
+```
+
+Demodata laden. Dit **leegt de lokale database**:
+
+```bash
+make demo
+```
+
+Nieuw in de demodata, van Demo Installaties op *Ons huis*:
+- *WO-00001 Storing warmtepomp*: prioriteit hoog, binnen 2 dagen gepland, toegewezen aan Tom
+  Technicus;
+- *WO-00002 Dakgoot herstellen*: vorige maand uitgevoerd, met een verslag.
+
+### 2. Automatische controles
+
+```bash
+make check
+```
+
+✅ Verwacht: alles groen, Pest meldt `329 passed`.
+
+### 3. Handmatige tests in de browser
+
+Gebruik twee browsers, of een gewoon venster en een privévenster, zodat je twee gebruikers naast
+elkaar kan aanmelden.
+
+**A. Manager maakt en wijst toe**
+
+1. Meld aan als `eigenaar@homeflow.test` (Olivia, eigenaar van Demo Installaties). Klik
+   **Werkorders** in het menu.
+   ✅ Je ziet *WO-00001 Storing warmtepomp* met "Hoog" en "Gepland". Met de filter **Afgesloten**
+   zie je *WO-00002*.
+2. Open *Ons huis*. ✅ Sectie **Werkorders** met de knop **Werkorder aanmaken**.
+3. Klik **Werkorder aanmaken** en vul in:
+   - titel *Lekkende kraan badkamer*;
+   - prioriteit *Dringend*;
+   - toewijzen aan *Tom Technicus*.
+
+   Klik **Werkorder aanmaken**.
+   ✅ "Werkorder WO-00003 is aangemaakt." De pagina toont status *Nieuw*, het adres en Tom als
+   technicus.
+4. Klik **Bewerken**, kies een datum en sla op. ✅ De status wordt *Gepland*. Onder **Historiek en
+   notities** staat "Gewijzigd: datum, status".
+
+**B. Technicus voert uit (op gsm)**
+
+1. Meld in het tweede venster aan als `technicus@homeflow.test` (Tom). Maak het venster smal, of
+   gebruik de responsieve modus van Safari.
+   ✅ In het menu staat **Mijn werk**, met *WO-00001* en *WO-00003*.
+2. Open *WO-00003*.
+   ✅ Je ziet het adres, maar *Ons huis* is geen link. Er zijn geen knoppen **Bewerken**,
+   **Annuleren** of **Toewijzen**.
+3. Klik **Start werk**. ✅ De status wordt *Bezig*.
+4. Kies bij **Foto's en documenten** een foto van je Mac en klik **Toevoegen**.
+   ✅ "Het bestand is toegevoegd." De foto staat in de lijst. Met **Downloaden** open je ze.
+5. Schrijf een notitie, bv. *Stopkraan zit achter het luik*. Klik **Notitie toevoegen**.
+   ✅ De notitie staat bovenaan in de historiek.
+6. Vul bij **Afronden** een verslag in, bv. *Dichting vervangen.*, en klik **Als uitgevoerd
+   markeren**.
+   ✅ "De werkorder is als uitgevoerd gemarkeerd. De eigenaars krijgen een bericht." Je kan
+   niets meer wijzigen.
+7. Ververs als Olivia de werkorder.
+   ✅ De historiek toont, met de naam en het tijdstip:
+   - aangemaakt;
+   - toegewezen;
+   - gestart;
+   - foto;
+   - notitie;
+   - uitgevoerd.
+
+**C. Eigenaar**
+
+1. Open Mailpit op <http://localhost:8025>.
+   ✅ Henk kreeg de mail "Werkorder uitgevoerd: Lekkende kraan badkamer", met Demo Installaties
+   en een knop **Werkorder bekijken**. Er staat geen adres in en geen notitie.
+2. Meld aan als `home@homeflow.test` (Henk) en open *Ons huis*.
+   ✅ Sectie **Werkorders** met de drie werkorders van Demo Installaties, zonder knop **Werkorder
+   aanmaken**.
+3. Open *WO-00003*.
+   ✅ Je ziet het verslag en de foto, maar geen **Historiek en notities** en niet wie de technicus
+   is.
+4. Meld aan als `familie@homeflow.test` (Fien). ✅ Fien ziet dezelfde werkorders, alleen lezen.
+
+**D. Audit log**
+
+```bash
+docker compose exec pgsql psql -U homeflow -d homeflow -c "select event, metadata from audit_logs where event like 'work_order.%' order by created_at desc limit 8;"
+```
+
+✅ Je ziet:
+- `work_order.created`, `work_order.assigned`, `work_order.updated` en
+  `work_order.status_changed`;
+- alleen ids, statussen en veldnamen;
+- nergens een titel, notitie of verslag.
+
+### 4. Negatieve tests
+
+Bewaar eerst de URL van *WO-00001*, en de URL van *Ons huis* en de installatie *Warmtepomp*.
+
+| # | Test | ✅ Verwacht |
+| - | ---- | ---------- |
+| 1 | Als Tom de URL van *Ons huis* of van *Warmtepomp* openen | 404 |
+| 2 | Olivia wijst *WO-00001* toe aan "Nog niemand"; Tom ververst de werkorder | 404, en *WO-00001* verdwijnt uit **Mijn werk** |
+| 3 | Als `ander@homeflow.test` de URL van *WO-00001* openen | 404 |
+| 4 | Als `ander@homeflow.test` **Werkorders** openen | Een lege lijst |
+| 5 | Als Fien `/properties/<id van Ons huis>/work-orders/create` openen | 403 |
+| 6 | Twee tabbladen met dezelfde werkorder als Tom: rond in beide af | Het tweede geeft 403. De eigenaar krijgt één mail |
+| 7 | Werkorder maken zonder titel, of met een datum in 2040 | Foutmelding bij het veld |
+| 8 | Als Tom een tekstbestand hernoemen naar `foto.jpg` en opladen | Foutmelding bij het bestand |
+| 9 | Henk trekt de grant van *Demo Installaties* in; Olivia en Tom verversen *WO-00001* | 404 voor allebei. Henk ziet de werkorder nog |
+| 10 | Henk archiveert *Ons huis*; Tom opent zijn werkorders | De werkorders van *Ons huis* zijn weg (404) |
+
+### 5. Opruimen
+
+```bash
+make demo
+```
+
+```bash
+make down
+```

@@ -226,6 +226,33 @@ class PropertyAccess
         return $allowed ? $this->context->resolve($user)?->organization : null;
     }
 
+    /**
+     * Whether the user's current organization (not an ownership) may edit the property: an active
+     * Edit grant, a role that may edit, and the property is not archived. Work orders need this
+     * even when the user also owns the property (ADR 0012).
+     */
+    public function organizationCanEdit(User $user, Property $property): bool
+    {
+        return ! $property->isArchived() && $this->organizationAllows($user, $property, AccessPermission::Edit);
+    }
+
+    /**
+     * The active grant of an organization on a property, whatever the role of the user. Used for
+     * technicians, who only reach a property through an assigned work order (ADR 0012).
+     */
+    public function grantOf(Organization $organization, Property $property): ?PropertyAccessGrant
+    {
+        if ($property->isArchived()) {
+            return null;
+        }
+
+        return PropertyAccessGrant::query()
+            ->where('property_id', $property->id)
+            ->where('grantee_organization_id', $organization->id)
+            ->active()
+            ->first();
+    }
+
     /** Whether this member may register properties for the organization (ADR 0007). */
     public function canRegisterFor(?OrganizationMember $membership): bool
     {

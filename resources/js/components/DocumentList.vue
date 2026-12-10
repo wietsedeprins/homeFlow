@@ -6,6 +6,8 @@ const props = defineProps<{
     propertyId: string;
     documents: DocumentSummary[];
     emptyText: string;
+    /** Technicians do not see the document page (property context), only the file itself. */
+    linkTitles?: boolean;
 }>();
 
 const base = `/properties/${props.propertyId}/documents`;
@@ -29,7 +31,12 @@ function kind(document: DocumentSummary): string {
     <ul v-else class="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
         <li v-for="document in documents" :key="document.id" :class="{ 'bg-slate-50': document.isArchived }">
             <div class="flex flex-col gap-2 p-4 sm:flex-row sm:items-center">
-                <Link :href="`${base}/${document.id}`" class="min-w-0 flex-1 hover:underline">
+                <component
+                    :is="linkTitles === false ? 'div' : Link"
+                    :href="linkTitles === false ? undefined : `${base}/${document.id}`"
+                    class="min-w-0 flex-1"
+                    :class="{ 'hover:underline': linkTitles !== false }"
+                >
                     <span class="block font-medium break-words" :class="{ 'text-slate-500': document.isArchived }">
                         {{ document.title }}
                     </span>
@@ -46,7 +53,7 @@ function kind(document: DocumentSummary): string {
                                 .join(' · ')
                         }}
                     </span>
-                </Link>
+                </component>
                 <span class="flex items-center gap-3 text-sm">
                     <span v-if="document.isArchived" class="text-slate-500">Gearchiveerd</span>
                     <span

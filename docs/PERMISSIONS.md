@@ -1,6 +1,6 @@
 # HomeFlow -- Rollen en permissies
 
-**Versie:** Sprint 7 · **Datum:** 10 december 2026
+**Versie:** Sprint 8 · **Datum:** 10 december 2026
 
 Dit document beschrijft wat elke rol mag. De bron van waarheid in code is
 `OrganizationRole::permissions()` (rollen → `OrganizationPermission`),
@@ -13,8 +13,8 @@ Iedere controle gebeurt server-side; de frontend verbergt alleen knoppen.
 | ---------- | ------------- | ----------------------------------------- |
 | owner      | Eigenaar      | Zaakvoerder; volledige controle           |
 | admin      | Beheerder     | Kantoor/administratie; beheert leden      |
-| manager    | Manager       | Planning en werkorders (vanaf Sprint 8)   |
-| technician | Technicus     | Ziet eigen toegewezen werk (Sprint 8)     |
+| manager    | Manager       | Planning en werkorders                    |
+| technician | Technicus     | Ziet en doet eigen toegewezen werk        |
 | viewer     | Alleen-lezen  | Raadplegen                                |
 
 ## 2. Organisatiematrix
@@ -37,19 +37,27 @@ Iedere controle gebeurt server-side; de frontend verbergt alleen knoppen.
 | Klant aanmaken, wijzigen, archiveren⁵        |  ✅   |  ✅   |   ✅    |     ❌     |   ❌   |
 | Woning aan klant koppelen⁶                   |  ✅   |  ✅   |   ✅    |     ❌     |   ❌   |
 | Woning registreren voor een klant⁷           |  ✅   |  ✅   |   ✅    |     ❌     |   ❌   |
+| Alle werkorders van de organisatie zien⁸     |  ✅   |  ✅   |   ✅    |     ❌     |   ✅   |
+| Werkorder aanmaken, wijzigen, toewijzen, annuleren⁸ | ✅ | ✅ |  ✅    |     ❌     |   ❌   |
+| Toegewezen werkorder zien en uitvoeren⁹      |  ✅   |  ✅   |   ✅    |     ✅     |   ✅   |
 
 ¹ Niet voor owners of owner-uitnodigingen.
 ² Niet als laatste owner.
 ³ Alleen de contactpersoon naar wie de uitnodiging gestuurd is.
-⁴ Technici krijgen toegang alleen via toegewezen werkorders (Sprint 8), nooit via een grant.
+⁴ Technici krijgen nooit toegang via een grant. Ze zien alleen hun toegewezen werkorders (ADR 0012).
 ⁵ Alleen klanten van de huidige organisatie; die van een andere organisatie geven 404 (ADR 0007).
 ⁶ Alleen woningen waartoe de organisatie nu toegang heeft. Een koppeling geeft nooit toegang.
 ⁷ De woning krijgt geen eigenaar; de organisatie krijgt een aanvaarde grant *Bewerken* en is
   beheerder (steward) tot een eigenaar aanvaardt.
+⁸ Alleen voor woningen waarop de organisatie een actieve grant heeft; aanmaken en beheren vraagt
+  een grant *Bewerken*. Werkorders van een andere organisatie geven 404 (ADR 0012).
+⁹ Zien: zolang de werkorder aan jou is toegewezen en de grant actief is. Uitvoeren (starten,
+  notities, foto's, afronden): alleen met een grant *Bewerken* en zolang de werkorder open is.
 
 Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 `organization.manage_members`, `properties.accept_access`, `properties.view_shared`,
-`properties.edit_shared`, `properties.create`, `customers.view`, `customers.manage`.
+`properties.edit_shared`, `properties.create`, `customers.view`, `customers.manage`,
+`work_orders.view`, `work_orders.manage`.
 
 ## 3. Woningmatrix
 
@@ -77,6 +85,7 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 | Onderhoud plannen, wijzigen, stopzetten¹³ |  ✅    |           ❌ (403)            | alleen bij *Bewerken*  |    ❌ (404)   |
 | Onderhoudstaak afronden of annuleren¹³  |    ✅    |           ❌ (403)            | alleen bij *Bewerken*  |    ❌ (404)   |
 | Onderhoudsherinnering per mail ontvangen |   ✅    |              ❌               |           ❌           |       ❌      |
+| Werkorders op de woning bekijken¹⁴      |    ✅    |              ✅               |  eigen werkorders¹⁴    |    ❌ (404)   |
 | Publieke QR-pagina (zonder aanmelden)   |    ✅    |              ✅               |           ✅           |  ✅ (minimaal)¹² |
 
 ¹ Plus de organisatierol uit §2, en alleen in de context van die organisatie.
@@ -98,7 +107,10 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 ¹² Toont alleen dat het een HomeFlow-installatie is en de categorie. Openen vraagt aanmelden en
   toegang tot de woning.
 ¹³ Niet bij een gearchiveerde woning. Een afgerond, geannuleerd of stopgezet onderdeel kan niet
-  meer gewijzigd worden (403). Technici krijgen pas toegang via werkorders (ADR 0011).
+  meer gewijzigd worden (403). Technici krijgen geen toegang tot onderhoud (ADR 0011).
+¹⁴ Eigenaars en bewoners zien titel, status, datum, bedrijf, verslag en foto's, maar niet de
+  interne historiek of de technicus. Eigenaars krijgen een mail bij afronding. Een organisatie
+  ziet alleen haar eigen werkorders (zie §2, ⁸ en ⁹; ADR 0012).
 
 ## 4. Vaste regels
 
@@ -118,10 +130,12 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 - Een document geeft nooit eigen toegang: de woning beslist, de zichtbaarheid van het document
   kan alleen verder beperken (ADR 0009).
 - Een onderhoudsplan of -taak geeft nooit eigen toegang: rechten volgen altijd de woning.
+- Een werkorder geeft nooit woningtoegang (CLAUDE.md, regel 10). Een technicus ziet alleen de
+  werkorder, de gekoppelde installatie en de foto's en documenten van die werkorder.
 
 ## 5. Nog niet geïmplementeerd
 
 - Platformadmin-rol en admin-omgeving.
 - Een installatie of document delen met een bedrijf dat de woning niet mag zien.
-- Werkordertoegang voor technici (Sprint 8).
+- Een klant koppelen aan een werkorder, een mail bij toewijzing, meerdere technici.
 - Een bedrijf dat zelf de toegang tot een woning opgeeft.
