@@ -29,7 +29,7 @@ class UploadDocument
     /**
      * @param  array<string, mixed>  $details  title, document_type, document_date, visibility (validated).
      */
-    public function upload(User $actor, Property $property, UploadedFile $file, array $details, ?string $assetId): Document
+    public function upload(User $actor, Property $property, UploadedFile $file, array $details, ?string $assetId, ?string $maintenanceTaskId = null): Document
     {
         $disk = DocumentSettings::disk();
         $path = $file->getRealPath();
@@ -49,10 +49,11 @@ class UploadDocument
         $organization = $this->access->actingOrganization($actor, $property);
 
         try {
-            return DB::transaction(function () use ($actor, $property, $file, $details, $assetId, $disk, $key, $path, $organization) {
+            return DB::transaction(function () use ($actor, $property, $file, $details, $assetId, $maintenanceTaskId, $disk, $key, $path, $organization) {
                 $document = new Document($details);
                 $document->property_id = $property->id;
                 $document->asset_id = $assetId;
+                $document->maintenance_task_id = $maintenanceTaskId;
                 $document->disk = $disk;
                 $document->storage_key = $key;
                 $document->original_filename = self::safeFilename($file->getClientOriginalName());
@@ -67,6 +68,7 @@ class UploadDocument
                 $this->audit->record(AuditEvent::DOCUMENT_UPLOADED, $actor, $organization, $document, [
                     'property_id' => $property->id,
                     'asset_id' => $assetId,
+                    'maintenance_task_id' => $maintenanceTaskId,
                     'mime_type' => $document->mime_type,
                     'size_bytes' => $document->size_bytes,
                     'visibility' => $document->visibility->value,

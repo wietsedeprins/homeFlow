@@ -100,4 +100,14 @@ final class AuditEvent
     public const QR_CODE_CREATED = 'qr_code.created';
 
     public const QR_CODE_REVOKED = 'qr_code.revoked';
+
+    public const MAINTENANCE_PLAN_CREATED = 'maintenance_plan.created';
+
+    public const MAINTENANCE_PLAN_UPDATED = 'maintenance_plan.updated';
+
+    public const MAINTENANCE_PLAN_STOPPED = 'maintenance_plan.stopped';
+
+    public const MAINTENANCE_TASK_COMPLETED = 'maintenance_task.completed';
+
+    public const MAINTENANCE_TASK_CANCELLED = 'maintenance_task.cancelled';
 }

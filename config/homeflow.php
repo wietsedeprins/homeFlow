@@ -35,4 +35,10 @@ return [
         'previewable' => ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
     ],
 
+    // Maintenance reminders (Sprint 7, ADR 0011). Mails go to the property's owners.
+    'maintenance' => [
+        'remind_days_before' => (int) env('HOMEFLOW_MAINTENANCE_REMIND_DAYS_BEFORE', 14),
+        'overdue_days_after' => (int) env('HOMEFLOW_MAINTENANCE_OVERDUE_DAYS_AFTER', 7),
+    ],
+
 ];

@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $property_id
  * @property string|null $asset_id
+ * @property string|null $maintenance_task_id
  * @property string $title
  * @property DocumentType $document_type
  * @property Carbon|null $document_date
@@ -41,6 +42,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $purged_by_user_id
  * @property-read Property $property
  * @property-read Asset|null $asset
+ * @property-read MaintenanceTask|null $maintenanceTask
  * @property-read User|null $uploader
  * @property-read Organization|null $uploaderOrganization
  */
@@ -129,6 +131,12 @@ class Document extends Model
     public function asset(): BelongsTo
     {
         return $this->belongsTo(Asset::class);
+    }
+
+    /** @return BelongsTo<MaintenanceTask, $this> */
+    public function maintenanceTask(): BelongsTo
+    {
+        return $this->belongsTo(MaintenanceTask::class);
     }
 
     /** @return BelongsTo<User, $this> */

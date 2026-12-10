@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import AppButton from '@/components/AppButton.vue';
 import DocumentList from '@/components/DocumentList.vue';
+import MaintenanceTaskList from '@/components/MaintenanceTaskList.vue';
 import PropertyFields, { type PropertyFormData } from '@/components/PropertyFields.vue';
 import SelectInput from '@/components/SelectInput.vue';
 import TextInput from '@/components/TextInput.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { DocumentSummary, Option } from '@/types';
+import type { DocumentSummary, MaintenanceTaskSummary, Option } from '@/types';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
@@ -38,8 +39,10 @@ const props = defineProps<{
         restore: boolean;
         createAsset: boolean;
         createDocument: boolean;
+        createMaintenancePlan: boolean;
     };
     documents: DocumentSummary[];
+    maintenanceTasks: MaintenanceTaskSummary[];
     assets: {
         id: string;
         name: string;
@@ -260,6 +263,24 @@ function leave(): void {
                     </Link>
                 </li>
             </ul>
+        </section>
+
+        <section class="mt-8 max-w-3xl">
+            <div class="mb-3 flex items-center justify-between gap-3">
+                <h2 class="font-semibold">Onderhoud</h2>
+                <Link
+                    v-if="can.createMaintenancePlan"
+                    :href="`${base}/maintenance-plans/create`"
+                    class="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+                >
+                    Onderhoud plannen
+                </Link>
+            </div>
+            <MaintenanceTaskList
+                :property-id="property.id"
+                :tasks="maintenanceTasks"
+                empty-text="Er is nog geen onderhoud gepland."
+            />
         </section>
 
         <section class="mt-8 max-w-3xl">

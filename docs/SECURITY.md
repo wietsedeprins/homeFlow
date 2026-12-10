@@ -147,6 +147,12 @@ versleuteld op de queue gezet en noemen het adres van de woning niet.
 - Openen vraagt aanmelden en de gewone `AssetPolicy`. Zonder toegang krijg je 403 zonder
   gegevens.
 
+**Onderhoud (Sprint 7, ADR 0011):** plannen en taken volgen de rechten van de woning (404 zonder
+toegang, 403 voor wie alleen mag kijken). Herinneringen gaan alleen naar actieve eigenaars, zonder
+adres en zonder wettelijke claim. HomeFlow vult geen wettelijke frequenties in. Herinneringen
+worden geclaimd vóór verzending, zodat een herhaalde run geen dubbele mail stuurt. Notities en
+titels staan niet in het auditlog.
+
 ## 7. Logging en audit
 
 Audit events voor: - Login/security events. - Grant aangemaakt,

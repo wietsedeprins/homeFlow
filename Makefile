@@ -25,7 +25,7 @@ setup: ## Eerste installatie: images bouwen, dependencies, .env, database, front
 	$(RUN) npm run build
 	$(COMPOSE) run --rm app php artisan migrate --force
 	$(COMPOSE) up -d
-	$(COMPOSE) restart queue
+	$(COMPOSE) restart queue scheduler
 	@echo ""
 	@echo "HomeFlow draait op http://localhost:$${APP_PORT:-8000}"
 

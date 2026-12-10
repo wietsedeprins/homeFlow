@@ -11,6 +11,7 @@ en Node zitten in de app-container. Motivatie: [ADR 0005](../ADR/0005-local-deve
 | --------- | -------------------------------------- | -------------------------- |
 | `app`     | Laravel (PHP 8.4, Composer, Node 22)   | <http://localhost:8000>    |
 | `queue`   | Queue worker (`queue:work`)            | --                         |
+| `scheduler` | Laravel scheduler (`schedule:work`)  | --                         |
 | `vite`    | Vite-devserver, optioneel (`make dev`) | <http://localhost:5173>    |
 | `pgsql`   | PostgreSQL 17                          | `127.0.0.1:5432`           |
 | `redis`   | Redis 7                                | `127.0.0.1:6379`           |

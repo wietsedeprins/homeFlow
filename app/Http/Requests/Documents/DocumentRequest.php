@@ -39,7 +39,7 @@ class DocumentRequest extends FormRequest
     {
         $clean = [];
 
-        foreach (['title', 'document_date', 'asset_id'] as $field) {
+        foreach (['title', 'document_date', 'asset_id', 'maintenance_task_id'] as $field) {
             $value = $this->input($field);
             $clean[$field] = is_string($value) && trim($value) !== '' ? trim($value) : null;
         }
@@ -70,6 +70,7 @@ class DocumentRequest extends FormRequest
             'document_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'visibility' => ['required', Rule::enum(DocumentVisibility::class)],
             'asset_id' => ['nullable', 'uuid', Rule::exists('assets', 'id')->where(fn (Builder $query) => $this->linkableAssets($query))],
+            'maintenance_task_id' => ['nullable', 'uuid', Rule::exists('maintenance_tasks', 'id')->where('property_id', $this->propertyId())],
         ];
     }
 
@@ -87,6 +88,7 @@ class DocumentRequest extends FormRequest
             'title.required' => 'Geef het document een titel.',
             'document_date.before_or_equal' => 'De datum kan niet in de toekomst liggen.',
             'asset_id.exists' => 'Kies een installatie van deze woning.',
+            'maintenance_task_id.exists' => 'Deze onderhoudstaak hoort niet bij deze woning.',
         ];
     }
 
@@ -106,6 +108,18 @@ class DocumentRequest extends FormRequest
     public function assetId(): ?string
     {
         return $this->filled('asset_id') ? $this->string('asset_id')->toString() : null;
+    }
+
+    public function maintenanceTaskId(): ?string
+    {
+        return $this->filled('maintenance_task_id') ? $this->string('maintenance_task_id')->toString() : null;
+    }
+
+    private function propertyId(): ?string
+    {
+        $property = $this->route('property');
+
+        return $property instanceof Property ? $property->id : null;
     }
 
     public function uploadedFile(): UploadedFile

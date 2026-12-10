@@ -107,6 +107,18 @@ class Property extends Model
         return $this->hasMany(Asset::class);
     }
 
+    /** @return HasMany<MaintenancePlan, $this> */
+    public function maintenancePlans(): HasMany
+    {
+        return $this->hasMany(MaintenancePlan::class);
+    }
+
+    /** @return HasMany<MaintenanceTask, $this> */
+    public function maintenanceTasks(): HasMany
+    {
+        return $this->hasMany(MaintenanceTask::class);
+    }
+
     /** @return HasMany<Document, $this> */
     public function documents(): HasMany
     {

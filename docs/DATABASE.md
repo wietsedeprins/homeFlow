@@ -239,36 +239,46 @@ Afwijking van het oorspronkelijke ontwerp: geen `asset_attribute_values` (EAV) m
 -   index (property_id, purged_at, archived_at), index asset_id
 
 Afwijking van het oorspronkelijke ontwerp: geen polymorfe tabel `document_entity_links` maar
-expliciete foreign keys per gekoppeld object (ADR 0009). Werkorders en onderhoud krijgen later
-elk een eigen nullable FK met dezelfde samengestelde constraint.
+expliciete foreign keys per gekoppeld object (ADR 0009). Werkorders krijgen later een eigen
+nullable FK met dezelfde samengestelde constraint.
+
+Sprint 7: `maintenance_task_id` nullable, samengestelde FK (maintenance_task_id, property_id) →
+maintenance_tasks (id, property_id), met index.
 
 Voor deze FK kreeg `assets` een unieke index op (id, property_id).
 
-### maintenance_plans
+### maintenance_plans *(Sprint 7, ADR 0011)*
 
 -   id UUID PK
--   asset_id FK
--   title
--   description nullable
--   recurrence_type
--   interval_value nullable
--   interval_unit nullable
--   next_due_at
--   is_active
--   created_by
--   timestamps
+-   property_id FK properties (`restrictOnDelete`)
+-   asset_id nullable; samengestelde FK (asset_id, property_id) → assets (id, property_id)
+-   title, description nullable
+-   interval_value smallint nullable, interval_unit (`month`, `year`) nullable. Beide leeg =
+    eenmalig. CHECK: beide leeg, of een eenheid met een waarde van 1 tot 120
+-   next_due_on date nullable, is_active (default true). CHECK: een inactief plan heeft geen
+    volgende datum
+-   created_by_user_id, created_by_organization_id nullable (historiek)
+-   timestamps, stopped_at nullable
+-   unique (id, property_id) voor de FK van de taken
 
-### maintenance_tasks
+### maintenance_tasks *(Sprint 7, ADR 0011)*
 
 -   id UUID PK
--   maintenance_plan_id FK
--   asset_id FK
--   due_at
--   status
--   completed_at nullable
--   completed_by nullable
--   notes nullable
+-   maintenance_plan_id + property_id: samengestelde FK → maintenance_plans (id, property_id)
+-   due_on date
+-   status (`planned`, `completed`, `cancelled`; CHECK)
+-   completed_on date nullable (CHECK: gevuld als en slechts als de status `completed` is), notes
+    nullable, completed_by_user_id, completed_by_organization_id nullable
+-   cancelled_at, cancelled_by_user_id nullable
+-   reminder_sent_at, overdue_reminder_sent_at nullable (idempotente herinneringen)
 -   timestamps
+-   partiële unieke index `maintenance_tasks_one_open` op maintenance_plan_id WHERE status =
+    'planned': nooit twee open taken per plan
+-   unique (id, property_id), index (property_id, status, due_on)
+
+Afwijking van het oorspronkelijke ontwerp: een plan hoort bij de woning en optioneel bij een
+installatie (zodat ook "dakgoten reinigen" kan), datums zijn `date` in plaats van tijdstippen, en
+er is geen apart `recurrence_type`.
 
 ### work_orders
 

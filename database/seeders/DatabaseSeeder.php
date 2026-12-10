@@ -13,6 +13,8 @@ use App\Models\AssetCategory;
 use App\Models\AssetQrCode;
 use App\Models\Customer;
 use App\Models\Document;
+use App\Models\MaintenancePlan;
+use App\Models\MaintenanceTask;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\Property;
@@ -244,5 +246,48 @@ class DatabaseSeeder extends Seeder
         $qr->created_by_user_id = $owner->id;
         $qr->created_by_organization_id = $installer->id;
         $qr->save();
+
+        // Sprint 7: maintenance. Frequencies are demo choices, not legal requirements.
+        $service = $this->maintenancePlan($house, $homeowner, ['title' => 'Jaarlijks nazicht warmtepomp', 'interval_value' => 1, 'interval_unit' => 'year'], $heatPump->id, now()->addDays(10)->toDateString());
+        $this->maintenanceTask($service, now()->subYear()->addDays(10)->toDateString(), [
+            'status' => 'completed',
+            'completed_on' => now()->subYear()->addDays(12)->toDateString(),
+            'notes' => 'Filters gereinigd, drukken gecontroleerd.',
+            'completed_by_user_id' => $owner->id,
+            'completed_by_organization_id' => $installer->id,
+        ]);
+        $this->maintenanceTask($service, now()->addDays(10)->toDateString());
+
+        $gutters = $this->maintenancePlan($house, $homeowner, ['title' => 'Dakgoten reinigen', 'interval_value' => 6, 'interval_unit' => 'month'], null, now()->subDays(9)->toDateString());
+        $this->maintenanceTask($gutters, now()->subDays(9)->toDateString());
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function maintenancePlan(Property $house, User $creator, array $attributes, ?string $assetId, string $nextDueOn): MaintenancePlan
+    {
+        $plan = new MaintenancePlan;
+        $plan->forceFill($attributes)->forceFill([
+            'property_id' => $house->id,
+            'asset_id' => $assetId,
+            'next_due_on' => $nextDueOn,
+            'created_by_user_id' => $creator->id,
+        ])->save();
+
+        return $plan;
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function maintenanceTask(MaintenancePlan $plan, string $dueOn, array $attributes = []): void
+    {
+        $task = new MaintenanceTask;
+        $task->forceFill($attributes)->forceFill([
+            'maintenance_plan_id' => $plan->id,
+            'property_id' => $plan->property_id,
+            'due_on' => $dueOn,
+        ])->save();
     }
 }
