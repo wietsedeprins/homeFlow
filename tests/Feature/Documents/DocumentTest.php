@@ -366,7 +366,7 @@ describe('archiving and purging', function () {
 
         $this->actingAs($this->owner)->delete($this->documentUrl)->assertForbidden();
         $this->actingAs($this->owner)->post("{$this->documentUrl}/archive");
-        $this->actingAs($this->owner)->delete($this->documentUrl)->assertRedirect("/properties/{$this->property->id}");
+        $this->actingAs($this->owner)->delete($this->documentUrl)->assertRedirect("/properties/{$this->property->id}?tab=documents");
 
         $document = $this->document->fresh();
         expect(Storage::disk('documents')->exists($key))->toBeFalse()

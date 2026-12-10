@@ -5,6 +5,7 @@ use App\Http\Controllers\Customers\CustomerController;
 use App\Http\Controllers\Customers\CustomerPropertyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Documents\DocumentController;
+use App\Http\Controllers\Home\HomeInvitationController;
 use App\Http\Controllers\Maintenance\MaintenanceController;
 use App\Http\Controllers\Organizations\AcceptInvitationController;
 use App\Http\Controllers\Organizations\InvitationController;
@@ -32,6 +33,16 @@ Route::get('/', fn () => Inertia::render('Welcome'))->name('home');
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+
+    // Home dashboard: property invitations for the signed-in user's own verified e-mail address.
+    Route::post('/my-invitations/{invitation}/accept', [HomeInvitationController::class, 'accept'])
+        ->whereUuid('invitation')
+        ->middleware('throttle:invitations')
+        ->name('my-invitations.accept');
+    Route::post('/my-invitations/{invitation}/decline', [HomeInvitationController::class, 'decline'])
+        ->whereUuid('invitation')
+        ->middleware('throttle:invitations')
+        ->name('my-invitations.decline');
 
     Route::get('/organizations/create', [OrganizationController::class, 'create'])->name('organizations.create');
     Route::post('/organizations', [OrganizationController::class, 'store'])->name('organizations.store');

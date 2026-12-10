@@ -38,10 +38,10 @@ const activeClass = 'bg-slate-100 text-slate-900';
 
                 <nav class="flex flex-wrap items-center gap-1" aria-label="Hoofdnavigatie">
                     <Link href="/dashboard" :class="[navLinkClass, page.url === '/dashboard' && activeClass]">
-                        Dashboard
+                        Overzicht
                     </Link>
                     <Link href="/properties" :class="[navLinkClass, page.url.startsWith('/properties') && activeClass]">
-                        Woningen
+                        {{ current ? 'Woningen' : 'Mijn woningen' }}
                     </Link>
                     <Link
                         v-if="page.props.currentOrganization?.can.viewCustomers"

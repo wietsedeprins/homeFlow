@@ -175,7 +175,7 @@ class DocumentController extends Controller
 
         $purge->purge($this->user($request), $document);
 
-        return redirect()->route('properties.show', $property)->with('success', 'Het document is definitief verwijderd.');
+        return redirect()->route('properties.show', [$property, 'tab' => 'documents'])->with('success', 'Het document is definitief verwijderd.');
     }
 
     /**

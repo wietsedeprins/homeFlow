@@ -1417,3 +1417,151 @@ make demo
 ```bash
 make down
 ```
+
+## Sprint 9 -- Home-portaal
+
+**Doel:** controleren dat een consument het dossier bekijkt zonder Pro-interface, dat alleen
+gedeelde gegevens zichtbaar zijn, dat uitnodigingen op het dashboard werken en dat de
+belangrijkste flows op een gsm werken (ADR 0013).
+
+### 1. Voorbereiden
+
+```bash
+cd homeFlow
+```
+
+```bash
+git checkout main
+```
+
+```bash
+git pull
+```
+
+`make setup` voert de nieuwe migration uit (`declined_at` op uitnodigingen):
+
+```bash
+make setup
+```
+
+Demodata laden. Dit **leegt de lokale database**:
+
+```bash
+make demo
+```
+
+Nieuw in de demodata:
+- de gebruiker `nieuwbouw@homeflow.test` (Nina, wachtwoord `password`), zonder woning;
+- een open uitnodiging voor Nina als eigenaar van *Nieuwbouw kavel 7*, verstuurd door Olivia van
+  Demo Installaties.
+
+### 2. Automatische controles
+
+```bash
+make check
+```
+
+✅ Verwacht: alles groen, Pest meldt `342 passed`.
+
+### 3. Handmatige tests in de browser
+
+Maak het venster smal, of gebruik in Safari **Ontwikkel → Ga naar responsieve ontwerpmodus**
+(iPhone). Test daarna ook kort op volle breedte.
+
+**A. Home-dashboard van een consument**
+
+1. Meld aan als `home@homeflow.test` (Henk).
+   ✅ In het menu staan alleen **Overzicht** en **Mijn woningen**. Je ziet geen Klanten,
+   Werkorders, Medewerkers of Organisatie.
+2. ✅ Het overzicht toont een kaart voor *Ons huis* en een voor *Vakantiewoning*. Op de kaart van
+   *Ons huis* staan:
+   - "Te laat: Dakgoten reinigen" in het rood;
+   - 2 installaties, 5 documenten en 1 open werkorder.
+
+   Er is niets dat horizontaal scrollt, behalve de tabbalk verderop.
+3. ✅ Onderaan staat alleen een kleine link "Maak een bedrijfsaccount aan", geen grote oproep om
+   een organisatie te maken.
+
+**B. Tabbladen op de woningpagina**
+
+1. Tik op de kaart *Ons huis*.
+   ✅ Je ziet de tabbladen Overzicht, Installaties, Documenten, Onderhoud, Werkorders en Toegang.
+   Op een gsm schuif je de tabbalk opzij.
+2. ✅ **Overzicht** toont de tellers, het volgende onderhoud en de gegevens van de woning.
+3. Tik op **Documenten**.
+   ✅ De URL eindigt op `?tab=documents`. Ververs de pagina: je blijft op **Documenten**.
+4. Open bij **Installaties** de *Warmtepomp*. Klik bovenaan op *Ons huis*.
+   ✅ Je komt terug op het tabblad **Installaties**.
+5. Open **Toegang**.
+   ✅ Je ziet:
+   - Eigenaars en bewoners;
+   - Gedeeld met bedrijven;
+   - Archiveren;
+   - Toegang opgeven.
+
+   Nodig iemand uit. ✅ Na versturen blijf je op **Toegang**.
+
+**C. Alleen gedeelde gegevens (bewoner)**
+
+1. Meld aan als `familie@homeflow.test` (Fien).
+   ✅ Een kaart *Ons huis* met "Gezinslid" en 3 documenten, niet 5.
+2. Open *Ons huis*.
+   ✅ Er is geen formulier om de gegevens te wijzigen, en geen knop **Document opladen**. In
+   **Documenten** staan geen documenten met "Alleen eigenaars". In **Toegang** zie je alleen
+   **Toegang opgeven**.
+
+**D. Uitnodiging op het dashboard**
+
+1. Meld aan als `nieuwbouw@homeflow.test` (Nina).
+   ✅ Bovenaan staat **Uitnodigingen** met de tekst "Olivia Eigenaar nodigt je uit als eigenaar",
+   de vervaldatum en de knoppen **Aanvaarden** en **Weigeren**. Daaronder staat "Je hebt nog geen
+   woning" met de knop **Woning toevoegen**.
+2. Klik **Aanvaarden**.
+   ✅ Je komt op *Nieuwbouw kavel 7* met "Je hebt nu toegang tot Nieuwbouw kavel 7.". Op het
+   overzicht staat nu een kaart met "Eigenaar", en de uitnodiging is weg.
+3. Weigeren testen:
+   1. Meld aan als Henk. Nodig op *Vakantiewoning* bij **Toegang** het adres
+      `nieuwbouw@homeflow.test` uit als bewoner.
+   2. Meld aan als Nina en klik **Weigeren**. Bevestig.
+
+   ✅ "Je hebt de uitnodiging geweigerd." De uitnodiging is weg.
+4. Open in Mailpit (<http://localhost:8025>) de link uit de uitnodigingsmail.
+   ✅ De pagina meldt dat de uitnodiging ongeldig of verlopen is.
+
+**E. Medewerker van een bedrijf**
+
+1. Meld aan als `eigenaar@homeflow.test` (Olivia).
+   ✅ In het menu staan Overzicht, Woningen, Klanten, Werkorders, Medewerkers en Organisatie.
+   Op het overzicht staat:
+   - "Je hebt geen eigen woning in HomeFlow" met de link **Woning toevoegen**;
+   - daaronder het blok *Demo Installaties*.
+
+**F. Audit log**
+
+```bash
+docker compose exec pgsql psql -U homeflow -d homeflow -c "select event, metadata from audit_logs where event like 'property.invitation_%' order by created_at desc limit 5;"
+```
+
+✅ Je ziet `property.invitation_accepted` en `property.invitation_declined`, met alleen het id van
+de woning en de rol, zonder e-mailadres.
+
+### 4. Negatieve tests
+
+| # | Test | ✅ Verwacht |
+| - | ---- | ---------- |
+| 1 | Henk nodigt `familie@homeflow.test` uit op *Vakantiewoning*. Meld aan als `ander@homeflow.test` | Op het overzicht van `ander@` staat geen uitnodiging. Een POST met andermans id geeft 404; dit is gedekt door `tests/Feature/Home/HomePortalTest.php` |
+| 2 | Fien ziet de uitnodiging van test 1 op haar overzicht. Henk trekt ze in bij **Toegang**. Fien ververst en klikt daarna nog op **Aanvaarden** in een oud tabblad | De uitnodiging is weg na verversen. Het oude tabblad geeft 404 |
+| 3 | Als `technicus@homeflow.test` (Tom) het overzicht openen | Geen woningkaarten, alleen het bedrijfsblok; *Ons huis* openen geeft 404 |
+| 4 | Henk verwijdert Fien bij **Toegang**; Fien ververst het overzicht | De kaart *Ons huis* is weg, de URL geeft 404 |
+| 5 | Als Fien `/properties/<id van Ons huis>?tab=access` openen | Alleen **Toegang opgeven**, geen uitnodigingen of grants |
+| 6 | `?tab=onzin` in de URL zetten | Het tabblad **Overzicht** opent |
+
+### 5. Opruimen
+
+```bash
+make demo
+```
+
+```bash
+make down
+```

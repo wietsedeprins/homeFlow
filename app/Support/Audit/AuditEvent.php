@@ -55,6 +55,8 @@ final class AuditEvent
 
     public const PROPERTY_INVITATION_ACCEPTED = 'property.invitation_accepted';
 
+    public const PROPERTY_INVITATION_DECLINED = 'property.invitation_declined';
+
     public const PROPERTY_OWNERSHIP_ENDED = 'property.ownership_ended';
 
     public const PROPERTY_MEMBER_REMOVED = 'property.member_removed';

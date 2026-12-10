@@ -54,7 +54,7 @@ function purge(): void {
     <AppLayout :title="document.title">
         <p class="-mt-4 mb-6 text-slate-600">
             {{ document.typeLabel }} ·
-            <Link :href="`/properties/${property.id}`" class="underline">{{ property.name }}</Link>
+            <Link :href="`/properties/${property.id}?tab=documents`" class="underline">{{ property.name }}</Link>
         </p>
 
         <div

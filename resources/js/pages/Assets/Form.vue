@@ -89,7 +89,7 @@ function submit(): void {
 <template>
     <AppLayout :title="asset ? 'Installatie bewerken' : 'Installatie toevoegen'">
         <p class="-mt-4 mb-6 text-slate-600">
-            <Link :href="`/properties/${property.id}`" class="underline">{{ property.name }}</Link>
+            <Link :href="`/properties/${property.id}?tab=assets`" class="underline">{{ property.name }}</Link>
         </p>
 
         <form class="max-w-2xl space-y-6 rounded-lg border border-slate-200 bg-white p-6" @submit.prevent="submit">
@@ -223,7 +223,7 @@ function submit(): void {
             <div class="flex items-center gap-3">
                 <AppButton :disabled="form.processing">{{ asset ? 'Opslaan' : 'Installatie toevoegen' }}</AppButton>
                 <Link
-                    :href="asset ? `${base}/${asset.id}` : `/properties/${property.id}`"
+                    :href="asset ? `${base}/${asset.id}` : `/properties/${property.id}?tab=assets`"
                     class="text-sm text-slate-600 underline"
                 >
                     Annuleren

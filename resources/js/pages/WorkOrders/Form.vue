@@ -51,7 +51,7 @@ function submit(): void {
 <template>
     <AppLayout :title="workOrder ? `${workOrder.reference} bewerken` : 'Nieuwe werkorder'">
         <p class="-mt-4 mb-6 text-slate-600">
-            <Link :href="`/properties/${property.id}`" class="underline">{{ property.name }}</Link>
+            <Link :href="`/properties/${property.id}?tab=work-orders`" class="underline">{{ property.name }}</Link>
         </p>
 
         <form class="max-w-2xl space-y-6 rounded-lg border border-slate-200 bg-white p-6" @submit.prevent="submit">

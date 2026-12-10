@@ -76,7 +76,7 @@ function restore(): void {
     <AppLayout :title="asset.name">
         <p class="-mt-4 mb-6 text-slate-600">
             {{ asset.categoryName }} ·
-            <Link :href="`/properties/${property.id}`" class="underline">{{ property.name }}</Link>
+            <Link :href="`/properties/${property.id}?tab=assets`" class="underline">{{ property.name }}</Link>
         </p>
 
         <div
