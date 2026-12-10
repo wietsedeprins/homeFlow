@@ -11,12 +11,9 @@ x-app: &app
     image: homeflow-app:dev
     volumes:
         - .:/var/www/html
-    environment:
-        # Inside Docker the services are reached by name, not via 127.0.0.1 (overrides .env).
-        DB_HOST: pgsql
-        DB_PORT: 5432
-        REDIS_HOST: redis
-        REDIS_PORT: 6379
+    # Database and Redis hosts come from .env (DB_HOST=pgsql, REDIS_HOST=redis).
+    # Do not set them here: `php artisan serve` does not pass container environment
+    # variables to the web server, so .env must be the single source of truth.
     depends_on:
         pgsql:
             condition: service_healthy
