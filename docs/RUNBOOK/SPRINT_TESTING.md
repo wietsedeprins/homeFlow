@@ -1156,7 +1156,8 @@ docker compose ps scheduler
 docker compose exec app php artisan schedule:list
 ```
 
-✅ Je ziet `maintenance:run`, dagelijks om 07:00.
+✅ Je ziet `maintenance:run`. De lijst toont UTC: `0 6 * * *` in de winter (`0 5 * * *` in de
+zomer), dus 07:00 Brusselse tijd.
 
 ### 2. Automatische controles
 
