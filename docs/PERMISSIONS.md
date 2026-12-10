@@ -1,6 +1,6 @@
 # HomeFlow -- Rollen en permissies
 
-**Versie:** Sprint 8 · **Datum:** 10 december 2026
+**Versie:** Sprint 9 · **Datum:** 10 december 2026
 
 Dit document beschrijft wat elke rol mag. De bron van waarheid in code is
 `OrganizationRole::permissions()` (rollen → `OrganizationPermission`),
@@ -86,6 +86,7 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 | Onderhoudstaak afronden of annuleren¹³  |    ✅    |           ❌ (403)            | alleen bij *Bewerken*  |    ❌ (404)   |
 | Onderhoudsherinnering per mail ontvangen |   ✅    |              ❌               |           ❌           |       ❌      |
 | Werkorders op de woning bekijken¹⁴      |    ✅    |              ✅               |  eigen werkorders¹⁴    |    ❌ (404)   |
+| Woning op het Home-dashboard¹⁵          |    ✅    |              ✅               |           ❌           |       ❌      |
 | Publieke QR-pagina (zonder aanmelden)   |    ✅    |              ✅               |           ✅           |  ✅ (minimaal)¹² |
 
 ¹ Plus de organisatierol uit §2, en alleen in de context van die organisatie.
@@ -111,6 +112,13 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 ¹⁴ Eigenaars en bewoners zien titel, status, datum, bedrijf, verslag en foto's, maar niet de
   interne historiek of de technicus. Eigenaars krijgen een mail bij afronding. Een organisatie
   ziet alleen haar eigen werkorders (zie §2, ⁸ en ⁹; ADR 0012).
+¹⁵ De tellers op de kaart volgen dezelfde regels als de woningpagina. Een lid telt dus geen
+  documenten met *alleen eigenaars* (ADR 0013).
+
+**Uitnodigingen voor een woning (Sprint 9):** alleen de geverifieerde gebruiker met het
+uitgenodigde e-mailadres ziet de uitnodiging op het dashboard. Alleen die gebruiker kan ze daar
+aanvaarden of weigeren, zolang ze niet verlopen, ingetrokken of gebruikt is. Elke andere gebruiker
+krijgt **404**. Een geweigerde uitnodiging werkt ook via de mail-link niet meer.
 
 ## 4. Vaste regels
 
@@ -130,6 +138,8 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 - Een document geeft nooit eigen toegang: de woning beslist, de zichtbaarheid van het document
   kan alleen verder beperken (ADR 0009).
 - Een onderhoudsplan of -taak geeft nooit eigen toegang: rechten volgen altijd de woning.
+- Het Home-dashboard toont alleen woningen met eigen eigendom of een actief lidmaatschap, nooit
+  woningen die alleen via een bedrijf gedeeld zijn.
 - Een werkorder geeft nooit woningtoegang (CLAUDE.md, regel 10). Een technicus ziet alleen de
   werkorder, de gekoppelde installatie en de foto's en documenten van die werkorder.
 

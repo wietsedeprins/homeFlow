@@ -64,6 +64,14 @@ intrekken of de woning archiveren werkt bij de eerstvolgende request. Andere bed
 dezelfde woning zien elkaars werkorders niet. Eigenaars en bewoners zien geen interne notities en
 niet wie de technicus is. Het auditlog bevat geen titels, notities of verslagen.
 
+**Stand Sprint 9 (ADR 0013):** het Home-dashboard toont alleen woningen met eigen eigendom of
+een actief lidmaatschap. De tellers gebruiken dezelfde toegangsregels als de woningpagina. Wie zijn
+toegang verliest, ziet de woning niet meer vanaf de eerstvolgende request. Uitnodigingen in de app
+worden alleen gevonden voor het geverifieerde e-mailadres van de gebruiker. Elke andere id geeft
+404. Aanvaarden en weigeren vergrendelen de rij. Het dashboard toont van een uitnodiging alleen
+de naam van de woning, de rol en wie uitnodigde, geen adres. De tabbladen verbergen niets wat de
+server stuurt: wat een gebruiker niet mag zien, zit niet in de props.
+
 **Stand Sprint 3 (ADR 0007):**
 
 - Klanten zijn tenantdata.

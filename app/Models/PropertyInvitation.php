@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $accepted_at
  * @property string|null $accepted_by_user_id
  * @property Carbon|null $revoked_at
+ * @property Carbon|null $declined_at
  * @property Carbon $created_at
  * @property-read Property $property
  * @property-read User|null $invitedBy
@@ -47,6 +48,7 @@ class PropertyInvitation extends Model
             'expires_at' => 'datetime',
             'accepted_at' => 'datetime',
             'revoked_at' => 'datetime',
+            'declined_at' => 'datetime',
         ];
     }
 
@@ -73,6 +75,25 @@ class PropertyInvitation extends Model
     public function scopeOpen(Builder $query): void
     {
         $query->whereNull('accepted_at')->whereNull('revoked_at');
+    }
+
+    /**
+     * Open, not expired invitations addressed to the user's verified e-mail address. Returns
+     * nothing for an unverified account.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopePendingFor(Builder $query, User $user): void
+    {
+        if (! $user->hasVerifiedEmail()) {
+            $query->whereRaw('false');
+
+            return;
+        }
+
+        $query->open()
+            ->where('expires_at', '>', now())
+            ->whereRaw('lower(email) = ?', [mb_strtolower($user->email)]);
     }
 
     /** @return BelongsTo<Property, $this> */

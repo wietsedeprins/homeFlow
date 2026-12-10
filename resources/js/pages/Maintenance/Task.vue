@@ -47,7 +47,7 @@ function cancel(): void {
     <AppLayout :title="task.title">
         <p class="-mt-4 mb-6 text-slate-600">
             Onderhoud ·
-            <Link :href="`/properties/${property.id}`" class="underline">{{ property.name }}</Link>
+            <Link :href="`/properties/${property.id}?tab=maintenance`" class="underline">{{ property.name }}</Link>
         </p>
 
         <section class="max-w-2xl rounded-lg border border-slate-200 bg-white p-6">

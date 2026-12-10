@@ -69,7 +69,7 @@ function submit(): void {
 <template>
     <AppLayout :title="document ? 'Document bewerken' : 'Document opladen'">
         <p class="-mt-4 mb-6 text-slate-600">
-            <Link :href="`/properties/${property.id}`" class="underline">{{ property.name }}</Link>
+            <Link :href="`/properties/${property.id}?tab=documents`" class="underline">{{ property.name }}</Link>
         </p>
 
         <form class="max-w-2xl space-y-6 rounded-lg border border-slate-200 bg-white p-6" @submit.prevent="submit">
@@ -176,7 +176,7 @@ function submit(): void {
             <div class="flex flex-wrap items-center gap-3">
                 <AppButton :disabled="form.processing">{{ document ? 'Opslaan' : 'Opladen' }}</AppButton>
                 <Link
-                    :href="document ? `${base}/${document.id}` : `/properties/${property.id}`"
+                    :href="document ? `${base}/${document.id}` : `/properties/${property.id}?tab=documents`"
                     class="text-sm text-slate-600 underline"
                     >Annuleren</Link
                 >

@@ -30,69 +30,87 @@ class AcceptPropertyInvitation
                 ->lockForUpdate()
                 ->first();
 
-            if ($invitation === null || ! $invitation->isPending()) {
-                throw ValidationException::withMessages(['invitation' => 'Deze uitnodiging is ongeldig, verlopen of al gebruikt.']);
-            }
+            return $this->accept($user, $invitation);
+        });
+    }
 
-            if (! $user->hasVerifiedEmail() || Str::lower($user->email) !== Str::lower($invitation->email)) {
-                throw ValidationException::withMessages(['invitation' => 'Deze uitnodiging is voor een ander e-mailadres.']);
-            }
+    /**
+     * Accept from the Home dashboard, without the token: the same checks apply, so only the
+     * verified account with the invited e-mail address can accept.
+     */
+    public function handleInvitation(User $user, PropertyInvitation $invitation): Property
+    {
+        return DB::transaction(fn () => $this->accept(
+            $user,
+            PropertyInvitation::query()->whereKey($invitation->getKey())->lockForUpdate()->first(),
+        ));
+    }
 
-            $propertyId = $invitation->property_id;
+    /** Runs inside the caller's transaction with the invitation row locked. */
+    private function accept(User $user, ?PropertyInvitation $invitation): Property
+    {
+        if ($invitation === null || ! $invitation->isPending()) {
+            throw ValidationException::withMessages(['invitation' => 'Deze uitnodiging is ongeldig, verlopen of al gebruikt.']);
+        }
 
-            $isOwner = PropertyOwnership::query()
-                ->where('property_id', $propertyId)->where('user_id', $user->id)->current()
-                ->lockForUpdate()->exists();
+        if (! $user->hasVerifiedEmail() || Str::lower($user->email) !== Str::lower($invitation->email)) {
+            throw ValidationException::withMessages(['invitation' => 'Deze uitnodiging is voor een ander e-mailadres.']);
+        }
 
-            if ($isOwner) {
-                throw ValidationException::withMessages(['invitation' => 'Je bent al eigenaar van deze woning.']);
-            }
+        $propertyId = $invitation->property_id;
 
-            $membership = PropertyMembership::query()
-                ->where('property_id', $propertyId)->where('user_id', $user->id)
-                ->lockForUpdate()->first();
+        $isOwner = PropertyOwnership::query()
+            ->where('property_id', $propertyId)->where('user_id', $user->id)->current()
+            ->lockForUpdate()->exists();
 
-            if ($invitation->role->isOwner()) {
-                if ($membership?->isActive()) {
-                    // Becoming owner replaces the narrower membership.
-                    $membership->status = MembershipStatus::Removed;
-                    $membership->removed_at = now();
-                    $membership->save();
-                }
+        if ($isOwner) {
+            throw ValidationException::withMessages(['invitation' => 'Je bent al eigenaar van deze woning.']);
+        }
 
-                $ownership = new PropertyOwnership;
-                $ownership->property_id = $propertyId;
-                $ownership->user_id = $user->id;
-                $ownership->valid_from = now();
-                $ownership->save();
-            } else {
-                if ($membership?->isActive()) {
-                    throw ValidationException::withMessages(['invitation' => 'Je hebt al toegang tot deze woning.']);
-                }
+        $membership = PropertyMembership::query()
+            ->where('property_id', $propertyId)->where('user_id', $user->id)
+            ->lockForUpdate()->first();
 
-                // A previously removed member is reactivated, so their history stays in one record.
-                $membership ??= new PropertyMembership;
-                $membership->property_id = $propertyId;
-                $membership->user_id = $user->id;
-                $membership->role = $invitation->role;
-                $membership->status = MembershipStatus::Active;
-                $membership->invited_by_user_id = $invitation->invited_by_user_id;
-                $membership->accepted_at = now();
-                $membership->removed_at = null;
-                $membership->removed_by_user_id = null;
+        if ($invitation->role->isOwner()) {
+            if ($membership?->isActive()) {
+                // Becoming owner replaces the narrower membership.
+                $membership->status = MembershipStatus::Removed;
+                $membership->removed_at = now();
                 $membership->save();
             }
 
-            $invitation->accepted_at = now();
-            $invitation->accepted_by_user_id = $user->id;
-            $invitation->save();
+            $ownership = new PropertyOwnership;
+            $ownership->property_id = $propertyId;
+            $ownership->user_id = $user->id;
+            $ownership->valid_from = now();
+            $ownership->save();
+        } else {
+            if ($membership?->isActive()) {
+                throw ValidationException::withMessages(['invitation' => 'Je hebt al toegang tot deze woning.']);
+            }
 
-            $this->audit->record(AuditEvent::PROPERTY_INVITATION_ACCEPTED, $user, null, $invitation, [
-                'property_id' => $propertyId,
-                'role' => $invitation->role->value,
-            ]);
+            // A previously removed member is reactivated, so their history stays in one record.
+            $membership ??= new PropertyMembership;
+            $membership->property_id = $propertyId;
+            $membership->user_id = $user->id;
+            $membership->role = $invitation->role;
+            $membership->status = MembershipStatus::Active;
+            $membership->invited_by_user_id = $invitation->invited_by_user_id;
+            $membership->accepted_at = now();
+            $membership->removed_at = null;
+            $membership->removed_by_user_id = null;
+            $membership->save();
+        }
 
-            return $invitation->property;
-        });
+        $invitation->accepted_at = now();
+        $invitation->accepted_by_user_id = $user->id;
+        $invitation->save();
+
+        $this->audit->record(AuditEvent::PROPERTY_INVITATION_ACCEPTED, $user, null, $invitation, [
+            'property_id' => $propertyId,
+            'role' => $invitation->role->value,
+        ]);
+
+        return $invitation->property;
     }
 }

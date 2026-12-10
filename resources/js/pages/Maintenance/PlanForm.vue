@@ -52,7 +52,7 @@ function submit(): void {
 <template>
     <AppLayout :title="plan ? 'Onderhoudsplan bewerken' : 'Onderhoud plannen'">
         <p class="-mt-4 mb-6 text-slate-600">
-            <Link :href="`/properties/${property.id}`" class="underline">{{ property.name }}</Link>
+            <Link :href="`/properties/${property.id}?tab=maintenance`" class="underline">{{ property.name }}</Link>
         </p>
 
         <form class="max-w-2xl space-y-6 rounded-lg border border-slate-200 bg-white p-6" @submit.prevent="submit">
@@ -130,7 +130,7 @@ function submit(): void {
             <div class="flex flex-wrap items-center gap-3">
                 <AppButton :disabled="form.processing">{{ plan ? 'Opslaan' : 'Onderhoud plannen' }}</AppButton>
                 <Link
-                    :href="plan ? `${base}/${plan.id}` : `/properties/${property.id}`"
+                    :href="plan ? `${base}/${plan.id}` : `/properties/${property.id}?tab=maintenance`"
                     class="text-sm text-slate-600 underline"
                     >Annuleren</Link
                 >

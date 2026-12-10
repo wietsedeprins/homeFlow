@@ -20,6 +20,7 @@ use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\Property;
 use App\Models\PropertyAccessGrant;
+use App\Models\PropertyInvitation;
 use App\Models\PropertyMembership;
 use App\Models\PropertyOwnership;
 use App\Models\User;
@@ -48,6 +49,7 @@ class DatabaseSeeder extends Seeder
         $otherOwner = User::factory()->create(['name' => 'Ander Bedrijf', 'email' => 'ander@homeflow.test']);
         $homeowner = User::factory()->create(['name' => 'Henk Home', 'email' => 'home@homeflow.test']);
         $family = User::factory()->create(['name' => 'Fien Familie', 'email' => 'familie@homeflow.test']);
+        $newBuildOwner = User::factory()->create(['name' => 'Nina Nieuwbouw', 'email' => 'nieuwbouw@homeflow.test']);
 
         $installer = Organization::factory()->create([
             'name' => 'Demo Installaties',
@@ -137,6 +139,16 @@ class DatabaseSeeder extends Seeder
             'city' => 'Testgem',
             'country_code' => 'BE',
         ], $newBuildCustomer);
+
+        // Sprint 9: Nina sees this owner invitation on her Home dashboard (no mail link needed).
+        $ownerInvitation = new PropertyInvitation;
+        $ownerInvitation->property_id = $newBuild->id;
+        $ownerInvitation->email = $newBuildOwner->email;
+        $ownerInvitation->role = PropertyRole::Owner;
+        $ownerInvitation->token_hash = PropertyInvitation::hashToken(Str::random(64));
+        $ownerInvitation->invited_by_user_id = $owner->id;
+        $ownerInvitation->expires_at = now()->addHours(config()->integer('homeflow.invitations.expire_hours'));
+        $ownerInvitation->save();
 
         Customer::factory()->for($competitor)->create([
             'display_name' => 'Klant van Ander Installatiebedrijf',

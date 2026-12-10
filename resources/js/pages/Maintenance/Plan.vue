@@ -35,7 +35,7 @@ function stop(): void {
     <AppLayout :title="plan.title">
         <p class="-mt-4 mb-6 text-slate-600">
             Onderhoudsplan ·
-            <Link :href="`/properties/${property.id}`" class="underline">{{ property.name }}</Link>
+            <Link :href="`/properties/${property.id}?tab=maintenance`" class="underline">{{ property.name }}</Link>
         </p>
 
         <div v-if="!plan.isActive" role="status" class="mb-6 rounded-md bg-slate-100 px-4 py-3 text-sm text-slate-800">

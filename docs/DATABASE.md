@@ -134,6 +134,8 @@ organization_invitations:
 -   token_hash char(64) unique -- alleen de SHA-256-hash
 -   invited_by_user_id, accepted_by_user_id FK users nullable
 -   expires_at, accepted_at, revoked_at
+-   declined_at nullable *(Sprint 9)* -- de genodigde weigerde; CHECK: alleen samen met
+    revoked_at en zonder accepted_at
 -   timestamps
 -   partial unique index op (property_id, lower(email)) waar open
 
