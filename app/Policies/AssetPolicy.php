@@ -59,6 +59,18 @@ class AssetPolicy
         return $response;
     }
 
+    /** Create or renew the QR code: like changing the installation (not when archived). */
+    public function issueQrCode(User $user, Asset $asset): Response
+    {
+        return $this->update($user, $asset);
+    }
+
+    /** See, print and revoke the QR code: whoever may edit the property, also for an archived installation. */
+    public function manageQrCode(User $user, Asset $asset): Response
+    {
+        return $this->edit($user, $asset);
+    }
+
     private function edit(User $user, Asset $asset): Response
     {
         if ($this->access->canEdit($user, $asset->property)) {

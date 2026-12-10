@@ -557,6 +557,9 @@ login en policy-check voor privégegevens. 5. Ondersteun intrekken en
 vernieuwen. 6. Rate-limit scan-endpoints. 7. Vermijd persoonsgegevens in
 QR-URL's.
 
+*Stand Sprint 6 (ADR 0010):* naast de hash bewaren we een met `APP_KEY` versleutelde kopie van
+de token, zodat een sticker opnieuw afgedrukt kan worden zonder hem ongeldig te maken.
+
 ------------------------------------------------------------------------
 
 ## 12. Background jobs en scheduler

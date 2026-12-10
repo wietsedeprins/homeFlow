@@ -17,6 +17,8 @@ use App\Http\Controllers\Properties\AcceptPropertyInvitationController;
 use App\Http\Controllers\Properties\AccessGrantController;
 use App\Http\Controllers\Properties\PropertyController;
 use App\Http\Controllers\Properties\PropertyPeopleController;
+use App\Http\Controllers\QrCodes\AssetQrCodeController;
+use App\Http\Controllers\QrCodes\QrScanController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -69,6 +71,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('/', [AssetController::class, 'update'])->name('update');
             Route::post('/archive', [AssetController::class, 'archive'])->name('archive');
             Route::post('/restore', [AssetController::class, 'restore'])->name('restore');
+
+            // QR code (ADR 0010): only for whoever may edit the property.
+            Route::post('/qr-code', [AssetQrCodeController::class, 'store'])->name('qr-code.store');
+            Route::delete('/qr-code', [AssetQrCodeController::class, 'destroy'])->name('qr-code.destroy');
+            Route::get('/qr-code.svg', [AssetQrCodeController::class, 'svg'])->name('qr-code.svg');
+            Route::get('/qr-code/print', [AssetQrCodeController::class, 'print'])->name('qr-code.print');
         });
 
         // Documents (ADR 0009): files are streamed after a policy check, never served from storage.
@@ -164,4 +172,15 @@ Route::middleware('throttle:invitation-token')->group(function () {
         ->where('token', '[A-Za-z0-9]{64}')
         ->middleware(['auth', 'verified'])
         ->name('access-invitations.accept');
+});
+
+// Public QR landing page (ADR 0010): random 43-character token, rate limited per IP.
+Route::middleware('throttle:qr-scan')->group(function () {
+    Route::get('/q/{token}', [QrScanController::class, 'show'])
+        ->where('token', '[A-Za-z0-9_-]{43}')
+        ->name('qr.show');
+    Route::get('/q/{token}/open', [QrScanController::class, 'open'])
+        ->where('token', '[A-Za-z0-9_-]{43}')
+        ->middleware(['auth', 'verified'])
+        ->name('qr.open');
 });

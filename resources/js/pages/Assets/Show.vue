@@ -25,7 +25,15 @@ const props = defineProps<{
         fields: { label: string; value: string }[];
     };
     documents: DocumentSummary[];
-    can: { createDocument: boolean; update: boolean; archive: boolean; restore: boolean };
+    qrCode: { image: string; url: string; createdAt: string; scanCount: number; lastScannedAt: string | null } | null;
+    can: {
+        manageQrCode: boolean;
+        issueQrCode: boolean;
+        createDocument: boolean;
+        update: boolean;
+        archive: boolean;
+        restore: boolean;
+    };
 }>();
 
 const base = `/properties/${props.property.id}/assets/${props.asset.id}`;
@@ -38,6 +46,18 @@ function formatDate(value: string | null): string {
 function archive(): void {
     if (window.confirm(`${props.asset.name} archiveren? Gebruik dit voor een vervangen of verwijderd toestel.`)) {
         router.post(`${base}/archive`, {}, { preserveScroll: true });
+    }
+}
+
+function issueQrCode(): void {
+    if (!props.qrCode || window.confirm('Een nieuwe QR-code maken? De huidige sticker werkt daarna niet meer.')) {
+        router.post(`${base}/qr-code`, {}, { preserveScroll: true });
+    }
+}
+
+function revokeQrCode(): void {
+    if (window.confirm('De QR-code intrekken? Wie de sticker scant, ziet daarna "niet meer geldig".')) {
+        router.delete(`${base}/qr-code`, { preserveScroll: true });
     }
 }
 
@@ -105,6 +125,66 @@ function restore(): void {
             <p v-if="asset.description" class="mt-4 text-sm whitespace-pre-line text-slate-700">
                 {{ asset.description }}
             </p>
+        </section>
+
+        <section v-if="can.manageQrCode" class="mt-8 max-w-2xl rounded-lg border border-slate-200 bg-white p-6">
+            <h2 class="font-semibold">QR-code</h2>
+            <template v-if="qrCode">
+                <div class="mt-4 flex flex-col gap-6 sm:flex-row sm:items-start">
+                    <img
+                        :src="qrCode.image"
+                        alt="QR-code van deze installatie"
+                        class="h-40 w-40 shrink-0 rounded border border-slate-200"
+                    />
+                    <div class="min-w-0 flex-1 space-y-3 text-sm">
+                        <p class="text-slate-600">
+                            Wie de code scant, ziet zonder aanmelden alleen dat dit een HomeFlow-installatie is en de
+                            categorie. De rest vraagt aanmelden en toegang tot de woning.
+                        </p>
+                        <p class="text-slate-700">
+                            Aangemaakt op {{ date.format(new Date(qrCode.createdAt)) }} · {{ qrCode.scanCount }}
+                            {{ qrCode.scanCount === 1 ? 'scan' : 'scans'
+                            }}<template v-if="qrCode.lastScannedAt">
+                                · laatst op {{ date.format(new Date(qrCode.lastScannedAt)) }}</template
+                            >
+                        </p>
+                        <div class="flex flex-wrap gap-3">
+                            <a
+                                :href="`${base}/qr-code/print`"
+                                class="rounded-md bg-teal-700 px-4 py-2 font-semibold text-white hover:bg-teal-800"
+                                >Afdrukken</a
+                            >
+                            <a
+                                :href="`${base}/qr-code.svg`"
+                                class="rounded-md border border-slate-300 px-4 py-2 font-semibold text-slate-800 hover:bg-slate-50"
+                                >Download SVG</a
+                            >
+                            <a
+                                :href="qrCode.url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="self-center text-teal-800 underline"
+                                >Scanpagina bekijken</a
+                            >
+                        </div>
+                        <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-3">
+                            <AppButton v-if="can.issueQrCode" type="button" variant="secondary" @click="issueQrCode"
+                                >Vernieuwen</AppButton
+                            >
+                            <AppButton type="button" variant="danger" @click="revokeQrCode">Intrekken</AppButton>
+                        </div>
+                    </div>
+                </div>
+            </template>
+            <template v-else>
+                <p class="mt-1 text-sm text-slate-600">
+                    Kleef een QR-code op het toestel. Een technicus of nieuwe bewoner vindt zo snel de juiste
+                    installatie terug; zonder aanmelden ziet niemand privégegevens.
+                </p>
+                <AppButton v-if="can.issueQrCode" type="button" class="mt-4" @click="issueQrCode"
+                    >QR-code aanmaken</AppButton
+                >
+            </template>
         </section>
 
         <section class="mt-8 max-w-2xl">

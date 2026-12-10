@@ -96,4 +96,8 @@ final class AuditEvent
     public const DOCUMENT_RESTORED = 'document.restored';
 
     public const DOCUMENT_PURGED = 'document.purged';
+
+    public const QR_CODE_CREATED = 'qr_code.created';
+
+    public const QR_CODE_REVOKED = 'qr_code.revoked';
 }

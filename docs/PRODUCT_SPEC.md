@@ -623,6 +623,9 @@ voordat de betrokken module live gaat:
 7.  E-mailprovider en betalingsprovider.
 8.  Juridische rolverdeling voor persoonsgegevens.
 9.  Exacte scope van publieke QR-pagina.
+    *Beslist voor de MVP (10/12/2026): minimaal. Alleen "HomeFlow-installatie" en de categorie;
+    al de rest na aanmelden en met toegang. Export als SVG en printpagina; scans alleen als teller
+    en laatste tijdstip (ADR 0010).*
 10. Definitieve bedrijfs- en consumententarieven.
 
 ------------------------------------------------------------------------

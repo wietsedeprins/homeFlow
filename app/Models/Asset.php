@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -99,6 +100,12 @@ class Asset extends Model
     public function property(): BelongsTo
     {
         return $this->belongsTo(Property::class);
+    }
+
+    /** @return HasOne<AssetQrCode, $this> */
+    public function activeQrCode(): HasOne
+    {
+        return $this->hasOne(AssetQrCode::class)->whereNull('revoked_at');
     }
 
     /** @return HasMany<Document, $this> */

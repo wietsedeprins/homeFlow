@@ -306,16 +306,19 @@ Voor deze FK kreeg `assets` een unieke index op (id, property_id).
 -   metadata JSONB nullable
 -   created_at
 
-### asset_qr_tokens
+### asset_qr_codes *(Sprint 6, ADR 0010)*
 
 -   id UUID PK
--   asset_id FK
--   token_hash unique
--   created_by FK
--   expires_at nullable
--   revoked_at nullable
--   last_scanned_at nullable
--   created_at
+-   asset_id + property_id: samengestelde FK naar assets (id, property_id)
+-   token_hash char(64) unique (SHA-256 van de token; enige zoeksleutel)
+-   token_encrypted text (de token versleuteld met APP_KEY, om opnieuw af te drukken)
+-   scan_count, last_scanned_at nullable (geen IP- of toestelgegevens)
+-   created_by_user_id, created_by_organization_id nullable (historiek)
+-   timestamps, revoked_at, revoked_by_user_id nullable
+-   partiële unique index (asset_id) WHERE revoked_at IS NULL: één actieve code per installatie
+
+Afwijking van het oorspronkelijke ontwerp: naam `asset_qr_codes`, geen `expires_at` (nog geen
+vervaldatum), een versleutelde kopie van de token naast de hash (ADR 0010).
 
 ## 3. Indexen
 

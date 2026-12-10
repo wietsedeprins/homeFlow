@@ -8,6 +8,7 @@ use App\Domain\Assets\Actions\SaveAsset;
 use App\Domain\Assets\Enums\AssetStatus;
 use App\Domain\Documents\DocumentAccess;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\QrCodes\AssetQrCodeController;
 use App\Http\Requests\Assets\AssetRequest;
 use App\Models\Asset;
 use App\Models\AssetCategory;
@@ -87,7 +88,11 @@ class AssetController extends Controller
                 ->get()
                 ->map(fn (Document $document) => $document->toSummary())
                 ->all()),
+            // The QR code (and its token) only for whoever may manage it.
+            'qrCode' => Gate::allows('manageQrCode', $asset) ? AssetQrCodeController::summary($asset) : null,
             'can' => [
+                'manageQrCode' => Gate::allows('manageQrCode', $asset),
+                'issueQrCode' => Gate::allows('issueQrCode', $asset),
                 'createDocument' => $access->canEdit($user, $property) && ! $asset->isArchived(),
                 'update' => Gate::allows('update', $asset),
                 'archive' => Gate::allows('archive', $asset),
