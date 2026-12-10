@@ -68,6 +68,14 @@ class AppServiceProvider extends ServiceProvider
         // once an external lookup is approved (privacy decision).
         Password::defaults(fn () => Password::min(12)->max(255));
 
+        // Public marketing API (ADR 0018): per IP, plus a global cap on demo requests so a
+        // botnet cannot flood the sales inbox.
+        RateLimiter::for('marketing-read', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
+        RateLimiter::for('demo-requests', fn (Request $request) => [
+            Limit::perHour(5)->by('demo:'.$request->ip()),
+            Limit::perDay(200)->by('demo:all'),
+        ]);
+
         RateLimiter::for('invitations', function (Request $request) {
             $user = $request->user();
 

@@ -109,6 +109,45 @@ jobs:
             - name: Build
               run: npm run build
 
+    marketing:
+        name: Marketing site
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: marketing
+
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+                  cache-dependency-path: marketing/package-lock.json
+
+            - name: Install npm dependencies
+              run: npm ci
+
+            - name: Dependency audit
+              run: npm audit --audit-level=high
+
+            - name: Type check and build
+              run: npm run build
+              env:
+                  VITE_APP_URL: https://app.example.test
+
+            - name: Build has no inline scripts and a strict CSP header file
+              run: |
+                  ! grep -q '<script>' dist/index.html
+                  grep -q "script-src 'self'" dist/_headers
+                  grep -q 'connect-src .self. https://app.example.test' dist/_headers
+
+            - name: Docker image (Caddy) builds and its Caddyfile is valid
+              run: |
+                  docker build --build-arg VITE_APP_URL=https://app.example.test -t homeflow-marketing:ci .
+                  docker run --rm -e SITE_DOMAIN=example.test -e APP_ORIGIN=https://app.example.test -e ACME_EMAIL=ops@example.test \
+                    --entrypoint caddy homeflow-marketing:ci validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
     production-image:
         name: Production image
         runs-on: ubuntu-latest

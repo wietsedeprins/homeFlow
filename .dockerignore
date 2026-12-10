@@ -20,3 +20,5 @@ docs
 *.log
 .phpunit.cache
 .DS_Store
+# The marketing site has its own image (marketing/Dockerfile).
+marketing

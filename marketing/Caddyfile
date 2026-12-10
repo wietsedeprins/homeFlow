@@ -1,0 +1,31 @@
+# Static marketing site (ADR 0018), hosted apart from the app. Caddy fetches the HTTPS
+# certificate itself. SITE_DOMAIN (e.g. homeflow.be, www.homeflow.be) and APP_ORIGIN
+# (e.g. https://app.homeflow.be) come from the environment.
+{
+	email {$ACME_EMAIL}
+}
+
+{$SITE_DOMAIN} {
+	root * /srv
+	encode zstd gzip
+	file_server
+
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' {$APP_ORIGIN}; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		Cross-Origin-Opener-Policy same-origin
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	@html path / /index.html
+	header @html Cache-Control "no-cache"
+
+	# The _headers file is only for other static hosts.
+	@internal path /_headers
+	respond @internal 404
+}
