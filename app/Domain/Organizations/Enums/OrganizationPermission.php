@@ -14,4 +14,8 @@ enum OrganizationPermission: string
     case AcceptPropertyAccess = 'properties.accept_access';
     case ViewSharedProperties = 'properties.view_shared';
     case EditSharedProperties = 'properties.edit_shared';
+    /** Register a property for a customer, and steward it while it has no owner (ADR 0007). */
+    case CreateProperties = 'properties.create';
+    case ViewCustomers = 'customers.view';
+    case ManageCustomers = 'customers.manage';
 }

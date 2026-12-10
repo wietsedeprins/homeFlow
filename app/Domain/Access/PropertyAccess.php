@@ -5,6 +5,7 @@ namespace App\Domain\Access;
 use App\Domain\Access\Enums\AccessPermission;
 use App\Domain\Organizations\Enums\OrganizationPermission;
 use App\Domain\Organizations\OrganizationContext;
+use App\Domain\Properties\Enums\PropertyStatus;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\Property;
@@ -25,6 +26,11 @@ use Illuminate\Database\Eloquent\Builder;
  *    both the grant's permission and the user's organization role.
  *
  * Being an organization member alone never gives access to a property (CLAUDE.md, rule 10).
+ *
+ * Archived properties (ADR 0007) are read only for owners and members, and invisible to
+ * organizations, except for the "steward": while a property has no owner, an organization with
+ * an Edit grant whose role may register properties looks after it (invites the first owner,
+ * archives and restores it).
  */
 class PropertyAccess
 {
@@ -66,15 +72,58 @@ class PropertyAccess
 
     public function canView(User $user, Property $property): bool
     {
-        return $this->isOwner($user, $property)
-            || $this->isMember($user, $property)
-            || $this->organizationAllows($user, $property, AccessPermission::View);
+        if ($this->isOwner($user, $property) || $this->isMember($user, $property)) {
+            return true;
+        }
+
+        return $property->isArchived()
+            ? $this->isSteward($user, $property)
+            : $this->organizationAllows($user, $property, AccessPermission::View);
     }
 
     public function canEdit(User $user, Property $property): bool
     {
+        if ($property->isArchived()) {
+            return false;
+        }
+
         return $this->isOwner($user, $property)
             || $this->organizationAllows($user, $property, AccessPermission::Edit);
+    }
+
+    /**
+     * The user's current organization looks after a property that has no owner yet: it has an
+     * Edit grant and the user's role may register properties.
+     */
+    public function isSteward(User $user, Property $property): bool
+    {
+        $membership = $this->context->resolve($user);
+
+        if ($membership === null || ! $membership->role->can(OrganizationPermission::CreateProperties)) {
+            return false;
+        }
+
+        return ! $property->hasOwner()
+            && $this->organizationAllows($user, $property, AccessPermission::Edit);
+    }
+
+    /** Invite someone as owner: owners, or the steward while there is no owner. */
+    public function canInviteOwner(User $user, Property $property): bool
+    {
+        return ! $property->isArchived()
+            && ($this->isOwner($user, $property) || $this->isSteward($user, $property));
+    }
+
+    public function canArchive(User $user, Property $property): bool
+    {
+        return ! $property->isArchived()
+            && ($this->isOwner($user, $property) || $this->isSteward($user, $property));
+    }
+
+    public function canRestore(User $user, Property $property): bool
+    {
+        return $property->isArchived()
+            && ($this->isOwner($user, $property) || $this->isSteward($user, $property));
     }
 
     /** Only owners give or revoke access, invite people and manage co-owners. */
@@ -97,8 +146,8 @@ class PropertyAccess
     }
 
     /**
-     * Properties shared with the organization, for a member whose role may see shared properties.
-     * Returns nothing for other roles.
+     * Active (not archived) properties shared with the organization, for a member whose role may
+     * see shared properties. Returns nothing for other roles.
      *
      * @return Builder<Property>
      */
@@ -110,12 +159,53 @@ class PropertyAccess
             return $query->whereRaw('false');
         }
 
-        return $query->whereHas('accessGrants', fn (Builder $grants) => $grants
+        return $query
+            ->where('status', PropertyStatus::Active)
+            ->whereHas('accessGrants', fn (Builder $grants) => $this->activeGrantOf($grants, $membership));
+    }
+
+    /**
+     * Archived properties without an owner that the organization stewards (ADR 0007).
+     *
+     * @return Builder<Property>
+     */
+    public function archivedStewardedBy(OrganizationMember $membership): Builder
+    {
+        $query = Property::query();
+
+        if (! $membership->isActive()
+            || ! $membership->role->can(OrganizationPermission::CreateProperties)
+            || ! $membership->role->can(OrganizationPermission::EditSharedProperties)) {
+            return $query->whereRaw('false');
+        }
+
+        return $query
+            ->where('status', PropertyStatus::Archived)
+            ->whereDoesntHave('ownerships', fn (Builder $q) => $q->whereNull('valid_until'))
+            ->whereHas('accessGrants', fn (Builder $grants) => $this->activeGrantOf($grants, $membership)
+                ->where('permission', AccessPermission::Edit));
+    }
+
+    /**
+     * @param  Builder<PropertyAccessGrant>  $grants
+     * @return Builder<PropertyAccessGrant>
+     */
+    private function activeGrantOf(Builder $grants, OrganizationMember $membership): Builder
+    {
+        return $grants
             ->where('grantee_organization_id', $membership->organization_id)
             ->whereNotNull('accepted_at')
             ->whereNull('revoked_at')
-            ->where(fn (Builder $q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
-        );
+            ->where(fn (Builder $q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+    }
+
+    /** Whether this member may register properties for the organization (ADR 0007). */
+    public function canRegisterFor(?OrganizationMember $membership): bool
+    {
+        return $membership !== null
+            && $membership->isActive()
+            && $membership->role->can(OrganizationPermission::CreateProperties)
+            && $membership->role->can(OrganizationPermission::EditSharedProperties);
     }
 
     /** Whether the user may accept access grants on behalf of this organization. */

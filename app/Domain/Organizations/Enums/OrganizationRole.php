@@ -40,13 +40,20 @@ enum OrganizationRole: string
                 OrganizationPermission::AcceptPropertyAccess,
                 OrganizationPermission::ViewSharedProperties,
                 OrganizationPermission::EditSharedProperties,
+                OrganizationPermission::CreateProperties,
+                OrganizationPermission::ViewCustomers,
+                OrganizationPermission::ManageCustomers,
             ],
             self::Manager => [
                 OrganizationPermission::ViewSharedProperties,
                 OrganizationPermission::EditSharedProperties,
+                OrganizationPermission::CreateProperties,
+                OrganizationPermission::ViewCustomers,
+                OrganizationPermission::ManageCustomers,
             ],
             self::Viewer => [
                 OrganizationPermission::ViewSharedProperties,
+                OrganizationPermission::ViewCustomers,
             ],
             self::Technician => [],
         };

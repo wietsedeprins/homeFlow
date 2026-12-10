@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Customers\CustomerController;
+use App\Http\Controllers\Customers\CustomerPropertyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Organizations\AcceptInvitationController;
 use App\Http\Controllers\Organizations\InvitationController;
@@ -40,6 +42,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('/properties/{property}')->whereUuid('property')->name('properties.')->scopeBindings()->group(function () {
         Route::get('/', [PropertyController::class, 'show'])->name('show');
         Route::put('/', [PropertyController::class, 'update'])->name('update');
+        Route::post('/archive', [PropertyController::class, 'archive'])->name('archive');
+        Route::post('/restore', [PropertyController::class, 'restore'])->name('restore');
         Route::post('/leave', [PropertyPeopleController::class, 'leave'])->name('leave');
 
         Route::post('/invitations', [PropertyPeopleController::class, 'invite'])
@@ -81,6 +85,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('invitations.destroy');
 
         Route::post('/leave', LeaveOrganizationController::class)->name('leave');
+    });
+
+    // Customers of the current organization (CustomerPolicy: other organizations get 404).
+    Route::middleware('organization')->prefix('customers')->name('customers.')->group(function () {
+        Route::get('/', [CustomerController::class, 'index'])->name('index');
+        Route::get('/create', [CustomerController::class, 'create'])->name('create');
+        Route::post('/', [CustomerController::class, 'store'])->name('store');
+
+        Route::prefix('/{customer}')->whereUuid('customer')->group(function () {
+            Route::get('/', [CustomerController::class, 'show'])->name('show');
+            Route::get('/edit', [CustomerController::class, 'edit'])->name('edit');
+            Route::put('/', [CustomerController::class, 'update'])->name('update');
+            Route::post('/archive', [CustomerController::class, 'archive'])->name('archive');
+            Route::post('/restore', [CustomerController::class, 'restore'])->name('restore');
+            Route::post('/properties', [CustomerPropertyController::class, 'store'])->name('properties.store');
+            Route::delete('/properties/{property}', [CustomerPropertyController::class, 'destroy'])
+                ->whereUuid('property')
+                ->name('properties.destroy');
+        });
     });
 });
 

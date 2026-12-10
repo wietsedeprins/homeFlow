@@ -15,6 +15,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class GrantOrganizationAccess
 {
@@ -31,6 +32,10 @@ class GrantOrganizationAccess
     {
         if (! $this->access->canManageAccess($actor, $property)) {
             throw new AuthorizationException('Alleen een eigenaar kan toegang geven.');
+        }
+
+        if ($property->isArchived()) {
+            throw ValidationException::withMessages(['email' => 'Een gearchiveerde woning kan je niet delen. Herstel de woning eerst.']);
         }
 
         $plainToken = Str::random(64);
