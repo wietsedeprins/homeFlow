@@ -3,6 +3,8 @@
 namespace App\Domain\Documents\Actions;
 
 use App\Domain\Access\PropertyAccess;
+use App\Domain\Billing\Entitlements;
+use App\Domain\Billing\Enums\PlanLimit;
 use App\Domain\Documents\DocumentSettings;
 use App\Models\Document;
 use App\Models\Property;
@@ -24,6 +26,7 @@ class UploadDocument
     public function __construct(
         private readonly PropertyAccess $access,
         private readonly AuditLogger $audit,
+        private readonly Entitlements $entitlements,
     ) {}
 
     /**
@@ -31,6 +34,13 @@ class UploadDocument
      */
     public function upload(User $actor, Property $property, UploadedFile $file, array $details, ?string $assetId, ?string $maintenanceTaskId = null, ?string $workOrderId = null): Document
     {
+        $organization = $this->access->actingOrganization($actor, $property);
+
+        // Uploads by a company count against its plan's storage (ADR 0014); owners are not limited.
+        if ($organization !== null) {
+            $this->entitlements->ensureWithinLimit($organization, PlanLimit::StorageBytes, (int) $file->getSize());
+        }
+
         $disk = DocumentSettings::disk();
         $path = $file->getRealPath();
         abort_if($path === false, 422);
@@ -45,8 +55,6 @@ class UploadDocument
         } finally {
             fclose($stream);
         }
-
-        $organization = $this->access->actingOrganization($actor, $property);
 
         try {
             return DB::transaction(function () use ($actor, $property, $file, $details, $assetId, $maintenanceTaskId, $workOrderId, $disk, $key, $path, $organization) {

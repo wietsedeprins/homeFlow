@@ -22,4 +22,6 @@ enum OrganizationPermission: string
     case ViewWorkOrders = 'work_orders.view';
     /** Create, change, assign, schedule and cancel work orders (needs an Edit grant too). */
     case ManageWorkOrders = 'work_orders.manage';
+    /** Choose, change and cancel the subscription, and download the export (ADR 0014). */
+    case ManageBilling = 'billing.manage';
 }

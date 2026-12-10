@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Billing\Entitlements;
 use App\Domain\Organizations\Enums\OrganizationPermission;
 use App\Domain\Organizations\Enums\OrganizationStatus;
 use App\Domain\Organizations\OrganizationContext;
@@ -19,7 +20,10 @@ class HandleInertiaRequests extends Middleware
      */
     protected $rootView = 'app';
 
-    public function __construct(private readonly OrganizationContext $context) {}
+    public function __construct(
+        private readonly OrganizationContext $context,
+        private readonly Entitlements $entitlements,
+    ) {}
 
     public function version(Request $request): ?string
     {
@@ -63,6 +67,9 @@ class HandleInertiaRequests extends Middleware
                     return null;
                 }
 
+                $subscription = $this->entitlements->subscription($membership->organization);
+                $state = $subscription->state();
+
                 return [
                     'id' => $membership->organization->id,
                     'name' => $membership->organization->name,
@@ -74,6 +81,14 @@ class HandleInertiaRequests extends Middleware
                         'viewCustomers' => $membership->role->can(OrganizationPermission::ViewCustomers),
                         // Every member sees the menu item: technicians get their own assigned work.
                         'viewAllWorkOrders' => $membership->role->can(OrganizationPermission::ViewWorkOrders),
+                        'manageBilling' => $membership->role->can(OrganizationPermission::ManageBilling),
+                    ],
+                    // For the banner (ADR 0014). The server enforces read-only on every request.
+                    'billing' => [
+                        'state' => $state->value,
+                        'stateLabel' => $state->label(),
+                        'readOnly' => ! $state->allowsChanges(),
+                        'usableUntil' => $subscription->usableUntil()?->toIso8601String(),
                     ],
                 ];
             },

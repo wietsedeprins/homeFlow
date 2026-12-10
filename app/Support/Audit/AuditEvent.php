@@ -121,4 +121,19 @@ final class AuditEvent
     public const WORK_ORDER_ASSIGNED = 'work_order.assigned';
 
     public const WORK_ORDER_STATUS_CHANGED = 'work_order.status_changed';
+
+    // Billing (Sprint 10, ADR 0014). Amounts and plan keys only; no payment details.
+    public const BILLING_CHECKOUT_STARTED = 'billing.checkout_started';
+
+    public const BILLING_SUBSCRIPTION_ACTIVATED = 'billing.subscription_activated';
+
+    public const BILLING_PAYMENT_FAILED = 'billing.payment_failed';
+
+    public const BILLING_SUBSCRIPTION_RENEWED = 'billing.subscription_renewed';
+
+    public const BILLING_PLAN_CHANGED = 'billing.plan_changed';
+
+    public const BILLING_SUBSCRIPTION_CANCELLED = 'billing.subscription_cancelled';
+
+    public const BILLING_EXPORT_DOWNLOADED = 'billing.export_downloaded';
 }

@@ -608,6 +608,9 @@ De volgende punten moeten gevalideerd of expliciet beslist worden
 voordat de betrokken module live gaat:
 
 1.  Definitieve abonnementslimieten en proefperiode.
+    *Voorlopig beslist (10/12/2026): Starter (3 medewerkers, 100 woningen, 10 GB) en Pro (15,
+    1000, 100 GB); 14 dagen proef met Starter-limieten; 7 dagen grace; na opzeggen alleen-lezen
+    met export. Alles configureerbaar in de database (ADR 0014).*
 2.  Of de woning één of meerdere primaire eigenaars kan hebben.
     *Beslist voor de MVP (10/12/2026): meerdere eigenaars met gelijke rechten, altijd minstens
     één (ADR 0003).*
@@ -621,12 +624,16 @@ voordat de betrokken module live gaat:
     (configureerbaar). Per document "iedereen met toegang" of "alleen eigenaars" (ADR 0009).
     Een limiet op het totale volume per abonnement volgt met billing (Sprint 10).*
 7.  E-mailprovider en betalingsprovider.
+    *Betalingsprovider beslist (10/12/2026): Mollie (ADR 0014). Facturatie en btw nog te
+    valideren met de boekhouder.*
 8.  Juridische rolverdeling voor persoonsgegevens.
 9.  Exacte scope van publieke QR-pagina.
     *Beslist voor de MVP (10/12/2026): minimaal. Alleen "HomeFlow-installatie" en de categorie;
     al de rest na aanmelden en met toegang. Export als SVG en printpagina; scans alleen als teller
     en laatste tijdstip (ADR 0010).*
 10. Definitieve bedrijfs- en consumententarieven.
+    *Voorlopige startprijzen: Starter € 29/maand of € 290/jaar, Pro € 79/maand of € 790/jaar
+    (btw nog te bepalen).*
 
 ------------------------------------------------------------------------
 

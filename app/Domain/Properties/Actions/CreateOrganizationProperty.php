@@ -4,6 +4,8 @@ namespace App\Domain\Properties\Actions;
 
 use App\Domain\Access\Enums\AccessPermission;
 use App\Domain\Access\Enums\AccessScope;
+use App\Domain\Billing\Entitlements;
+use App\Domain\Billing\Enums\PlanLimit;
 use App\Domain\Organizations\Enums\OrganizationPermission;
 use App\Models\Customer;
 use App\Models\OrganizationMember;
@@ -22,7 +24,10 @@ use Illuminate\Support\Str;
  */
 class CreateOrganizationProperty
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly Entitlements $entitlements,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $details  Validated by PropertyDetailsRequest.
@@ -41,6 +46,8 @@ class CreateOrganizationProperty
         $organization = $membership->organization;
 
         return DB::transaction(function () use ($actor, $organization, $details, $customer) {
+            $this->entitlements->ensureWithinLimit($organization, PlanLimit::Properties);
+
             $property = new Property($details);
             $property->created_by_user_id = $actor->id;
             $property->save();

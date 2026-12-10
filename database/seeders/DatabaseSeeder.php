@@ -3,6 +3,9 @@
 namespace Database\Seeders;
 
 use App\Domain\Access\Enums\AccessPermission;
+use App\Domain\Billing\Entitlements;
+use App\Domain\Billing\Enums\BillingInterval;
+use App\Domain\Billing\Enums\SubscriptionStatus;
 use App\Domain\Documents\DocumentSettings;
 use App\Domain\Organizations\Enums\OrganizationRole;
 use App\Domain\Properties\Actions\CreateOrganizationProperty;
@@ -18,6 +21,8 @@ use App\Models\MaintenancePlan;
 use App\Models\MaintenanceTask;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
+use App\Models\Payment;
+use App\Models\Plan;
 use App\Models\Property;
 use App\Models\PropertyAccessGrant;
 use App\Models\PropertyInvitation;
@@ -61,6 +66,10 @@ class DatabaseSeeder extends Seeder
             'slug' => 'ander-installatiebedrijf',
             'created_by' => $otherOwner->id,
         ]);
+
+        // Sprint 10: Demo Installaties pays for Starter (fake provider); the other company is in
+        // its trial.
+        $this->paidSubscription($installer, $owner);
 
         $installerOwnerMembership = OrganizationMember::factory()->for($installer)->for($owner)->role(OrganizationRole::Owner)->create();
         OrganizationMember::factory()->for($installer)->for($technician)->role(OrganizationRole::Technician)->create();
@@ -296,6 +305,38 @@ class DatabaseSeeder extends Seeder
             'completed_by_user_id' => $technician->id,
             'report' => 'Lek aan de linker dakgoot gedicht.',
         ])->save();
+    }
+
+    private function paidSubscription(Organization $organization, User $payer): void
+    {
+        $subscription = app(Entitlements::class)->subscription($organization);
+        $plan = Plan::query()->where('key', 'starter')->firstOrFail();
+        $paidAt = now()->subDays(10);
+
+        $subscription->status = SubscriptionStatus::Active;
+        $subscription->plan_id = $plan->id;
+        $subscription->interval = BillingInterval::Month;
+        $subscription->current_period_ends_at = BillingInterval::Month->addTo($paidAt);
+        $subscription->provider = 'fake';
+        $subscription->provider_customer_id = 'cst_fake_demo';
+        $subscription->provider_subscription_id = 'sub_fake_demo';
+        $subscription->provider_mandate_id = 'mdt_fake_demo';
+        $subscription->save();
+
+        $payment = new Payment;
+        $payment->organization_id = $organization->id;
+        $payment->subscription_id = $subscription->id;
+        $payment->plan_id = $plan->id;
+        $payment->interval = BillingInterval::Month;
+        $payment->provider = 'fake';
+        $payment->provider_payment_id = 'tr_fake_demo_first';
+        $payment->sequence_type = Payment::FIRST;
+        $payment->amount_cents = $plan->monthly_price_cents ?? 0;
+        $payment->currency = $plan->currency;
+        $payment->status = 'paid';
+        $payment->paid_at = $paidAt;
+        $payment->created_by_user_id = $payer->id;
+        $payment->save();
     }
 
     /**

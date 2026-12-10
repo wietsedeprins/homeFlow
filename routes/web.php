@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Assets\AssetController;
+use App\Http\Controllers\Billing\BillingController;
+use App\Http\Controllers\Billing\FakeCheckoutController;
+use App\Http\Controllers\Billing\MollieWebhookController;
 use App\Http\Controllers\Customers\CustomerController;
 use App\Http\Controllers\Customers\CustomerPropertyController;
 use App\Http\Controllers\DashboardController;
@@ -22,6 +25,7 @@ use App\Http\Controllers\Properties\PropertyPeopleController;
 use App\Http\Controllers\QrCodes\AssetQrCodeController;
 use App\Http\Controllers\QrCodes\QrScanController;
 use App\Http\Controllers\WorkOrders\WorkOrderController;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -157,6 +161,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('invitations.destroy');
 
         Route::post('/leave', LeaveOrganizationController::class)->name('leave');
+
+        // Subscription (ADR 0014): owners and admins only, checked in the controller.
+        Route::get('/billing', [BillingController::class, 'show'])->name('billing.show');
+        Route::post('/billing/checkout', [BillingController::class, 'checkout'])
+            ->middleware('throttle:billing')
+            ->name('billing.checkout');
+        Route::post('/billing/plan', [BillingController::class, 'changePlan'])
+            ->middleware('throttle:billing')
+            ->name('billing.plan');
+        Route::post('/billing/cancel', [BillingController::class, 'cancel'])->name('billing.cancel');
+        Route::get('/billing/return/{payment}', [BillingController::class, 'returned'])
+            ->whereUuid('payment')
+            ->name('billing.return');
+        Route::get('/billing/export', [BillingController::class, 'export'])
+            ->middleware('throttle:billing')
+            ->name('billing.export');
     });
 
     // Work orders (ADR 0012). Not nested under a property: technicians see their assigned work,
@@ -233,3 +253,17 @@ Route::middleware('throttle:qr-scan')->group(function () {
         ->middleware(['auth', 'verified'])
         ->name('qr.open');
 });
+
+// Payment provider webhook (ADR 0014): no session or CSRF; the payment is re-read from Mollie.
+Route::post('/webhooks/mollie', MollieWebhookController::class)
+    ->withoutMiddleware(ValidateCsrfToken::class)
+    ->middleware('throttle:billing-webhook')
+    ->name('billing.webhooks.mollie');
+
+// Local checkout for HOMEFLOW_BILLING_DRIVER=fake. Never registered in production.
+if (config('homeflow.billing.driver') === 'fake' && ! app()->isProduction()) {
+    Route::middleware(['auth', 'verified'])->prefix('billing/fake-checkout/{payment}')->where(['payment' => 'tr_fake_[A-Za-z0-9]+'])->group(function () {
+        Route::get('/', [FakeCheckoutController::class, 'show'])->name('billing.fake-checkout.show');
+        Route::post('/', [FakeCheckoutController::class, 'settle'])->name('billing.fake-checkout.settle');
+    });
+}

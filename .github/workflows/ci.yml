@@ -51,7 +51,7 @@ jobs:
             - uses: shivammathur/setup-php@v2
               with:
                   php-version: ${{ matrix.php }}
-                  extensions: pdo_pgsql, pgsql, redis, intl, mbstring
+                  extensions: pdo_pgsql, pgsql, redis, intl, mbstring, zip
                   coverage: none
 
             - name: Install Composer dependencies

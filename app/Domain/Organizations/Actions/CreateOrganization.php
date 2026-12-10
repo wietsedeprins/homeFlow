@@ -2,6 +2,7 @@
 
 namespace App\Domain\Organizations\Actions;
 
+use App\Domain\Billing\Entitlements;
 use App\Domain\Organizations\Enums\OrganizationRole;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
@@ -13,7 +14,10 @@ use Illuminate\Support\Str;
 
 class CreateOrganization
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly Entitlements $entitlements,
+    ) {}
 
     /**
      * Create an organization with the given user as its first owner.
@@ -40,6 +44,9 @@ class CreateOrganization
             $membership->save();
 
             $this->audit->record(AuditEvent::ORGANIZATION_CREATED, $user, $organization, $organization);
+
+            // Every new organization starts with a trial (product decision Sprint 10).
+            $this->entitlements->startTrial($organization);
 
             return $organization;
         });

@@ -3,6 +3,8 @@
 namespace App\Domain\Access\Actions;
 
 use App\Domain\Access\PropertyAccess;
+use App\Domain\Billing\Entitlements;
+use App\Domain\Billing\Enums\PlanLimit;
 use App\Models\Organization;
 use App\Models\PropertyAccessGrant;
 use App\Models\User;
@@ -17,6 +19,7 @@ class AcceptAccessGrant
     public function __construct(
         private readonly PropertyAccess $access,
         private readonly AuditLogger $audit,
+        private readonly Entitlements $entitlements,
     ) {}
 
     /**
@@ -53,6 +56,8 @@ class AcceptAccessGrant
             if ($alreadyShared) {
                 throw ValidationException::withMessages(['organization_id' => 'Deze woning is al gedeeld met deze organisatie.']);
             }
+
+            $this->entitlements->ensureWithinLimit($organization, PlanLimit::Properties);
 
             $grant->grantee_organization_id = $organization->id;
             $grant->accepted_at = now();

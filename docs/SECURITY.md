@@ -64,6 +64,19 @@ intrekken of de woning archiveren werkt bij de eerstvolgende request. Andere bed
 dezelfde woning zien elkaars werkorders niet. Eigenaars en bewoners zien geen interne notities en
 niet wie de technicus is. Het auditlog bevat geen titels, notities of verslagen.
 
+**Stand Sprint 10 (ADR 0014):** de betaalstatus komt alleen van Mollie.
+- Webhooks en de terugkeerpagina sturen alleen een betalings-id. De betaling wordt altijd met onze
+  API-sleutel bij Mollie opgehaald. Een vervalste webhook of terugkeer-URL verandert dus niets.
+- Een betaling telt alleen als het customer-id en het lokale abonnement overeenkomen.
+- Verwerking is idempotent: een unieke sleutel op (provider, betaling, status) in dezelfde
+  transactie. Onbekende ids krijgen 200, en bij een storing van Mollie volgt een retry (503).
+- Het webhook-endpoint heeft geen sessie- of CSRF-controle, wel een rate limit.
+- HomeFlow bewaart geen kaart- of bankgegevens. `MOLLIE_KEY` staat alleen in `.env`.
+- De fake-driver bestaat niet in productie.
+- Limieten en alleen-lezen worden bij elke request server-side gecontroleerd.
+- De export is alleen voor eigenaars en beheerders, bevat alleen gegevens die de organisatie nu
+  mag zien, beschermt CSV-cellen tegen formules en wordt gelogd met aantallen, zonder inhoud.
+
 **Stand Sprint 9 (ADR 0013):** het Home-dashboard toont alleen woningen met eigen eigendom of
 een actief lidmaatschap. De tellers gebruiken dezelfde toegangsregels als de woningpagina. Wie zijn
 toegang verliest, ziet de woning niet meer vanaf de eerstvolgende request. Uitnodigingen in de app

@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Domain\Billing\Entitlements;
 use App\Domain\Organizations\Enums\OrganizationPermission;
 use App\Domain\Organizations\OrganizationContext;
 use App\Models\Customer;
@@ -15,7 +16,10 @@ use Illuminate\Auth\Access\Response;
  */
 class CustomerPolicy
 {
-    public function __construct(private readonly OrganizationContext $context) {}
+    public function __construct(
+        private readonly OrganizationContext $context,
+        private readonly Entitlements $entitlements,
+    ) {}
 
     public function viewAny(User $user): Response
     {
@@ -26,9 +30,15 @@ class CustomerPolicy
 
     public function create(User $user): Response
     {
-        return $this->role($user, OrganizationPermission::ManageCustomers)
+        if (! $this->role($user, OrganizationPermission::ManageCustomers)) {
+            return Response::deny('Je mag geen klanten beheren.');
+        }
+
+        $organization = $this->context->resolve($user)?->organization;
+
+        return $organization !== null && $this->entitlements->allowsChanges($organization)
             ? Response::allow()
-            : Response::deny('Je mag geen klanten beheren.');
+            : Response::deny(Entitlements::READ_ONLY_MESSAGE);
     }
 
     public function view(User $user, Customer $customer): Response

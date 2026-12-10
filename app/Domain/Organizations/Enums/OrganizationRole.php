@@ -45,6 +45,7 @@ enum OrganizationRole: string
                 OrganizationPermission::ManageCustomers,
                 OrganizationPermission::ViewWorkOrders,
                 OrganizationPermission::ManageWorkOrders,
+                OrganizationPermission::ManageBilling,
             ],
             self::Manager => [
                 OrganizationPermission::ViewSharedProperties,
