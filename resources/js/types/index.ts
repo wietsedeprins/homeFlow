@@ -21,8 +21,17 @@ export interface CurrentOrganization extends OrganizationSummary {
         manageMembers: boolean;
         viewCustomers: boolean;
         viewAllWorkOrders: boolean;
+        manageBilling: boolean;
+    };
+    billing: {
+        state: BillingState;
+        stateLabel: string;
+        readOnly: boolean;
+        usableUntil: string | null;
     };
 }
+
+export type BillingState = 'trial' | 'active' | 'grace' | 'cancelling' | 'read_only';
 
 export type OrganizationRole = 'owner' | 'admin' | 'manager' | 'technician' | 'viewer';
 

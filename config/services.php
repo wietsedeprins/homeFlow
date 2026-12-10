@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // Payments (Sprint 10). Use a test_ key locally; never commit a key.
+    'mollie' => [
+        'key' => env('MOLLIE_KEY'),
+        'base_url' => env('MOLLIE_BASE_URL', 'https://api.mollie.com/v2'),
+    ],
+
 ];

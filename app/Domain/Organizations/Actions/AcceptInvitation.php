@@ -2,6 +2,8 @@
 
 namespace App\Domain\Organizations\Actions;
 
+use App\Domain\Billing\Entitlements;
+use App\Domain\Billing\Enums\PlanLimit;
 use App\Domain\Organizations\Enums\MembershipStatus;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationMember;
@@ -14,7 +16,10 @@ use Illuminate\Validation\ValidationException;
 
 class AcceptInvitation
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly Entitlements $entitlements,
+    ) {}
 
     /**
      * Accept an invitation with its plain token. The token works once, only before it expires,
@@ -45,6 +50,9 @@ class AcceptInvitation
             if ($membership?->isActive()) {
                 throw ValidationException::withMessages(['invitation' => 'Je bent al lid van deze organisatie.']);
             }
+
+            // The open invitation is already counted; refuse if the plan shrank since (ADR 0014).
+            $this->entitlements->ensureWithinLimit($invitation->organization, PlanLimit::Members, 0);
 
             // A previously removed member is reactivated, so their history stays in one record.
             $membership ??= new OrganizationMember;

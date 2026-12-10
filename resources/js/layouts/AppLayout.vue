@@ -24,6 +24,49 @@ function logout(): void {
     router.post('/logout');
 }
 
+// Days left before changes stop (trial, grace or cancelled). The server enforces it regardless.
+const billingNotice = computed(() => {
+    const billing = current.value?.billing;
+
+    if (!billing) {
+        return null;
+    }
+
+    const until = billing.usableUntil ? new Date(billing.usableUntil) : null;
+    const days = until ? Math.max(0, Math.ceil((until.getTime() - Date.now()) / 86_400_000)) : null;
+    const date = until ? until.toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' }) : '';
+
+    if (billing.readOnly) {
+        return {
+            tone: 'red',
+            text: `${current.value?.name} staat op alleen-lezen: je kan alles bekijken, maar niets toevoegen of wijzigen.`,
+        };
+    }
+
+    if (billing.state === 'grace') {
+        return {
+            tone: 'red',
+            text: `De betaling van je abonnement is mislukt. Zonder betaling wordt alles alleen-lezen op ${date}.`,
+        };
+    }
+
+    if (billing.state === 'cancelling') {
+        return {
+            tone: 'amber',
+            text: `Je abonnement is opgezegd en loopt tot ${date}. Daarna wordt alles alleen-lezen.`,
+        };
+    }
+
+    if (billing.state === 'trial' && days !== null && days <= 7) {
+        return {
+            tone: 'amber',
+            text: `Je proefperiode loopt nog ${days} ${days === 1 ? 'dag' : 'dagen'} (tot ${date}).`,
+        };
+    }
+
+    return null;
+});
+
 const navLinkClass = 'rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100';
 const activeClass = 'bg-slate-100 text-slate-900';
 </script>
@@ -64,6 +107,13 @@ const activeClass = 'bg-slate-100 text-slate-900';
                             Medewerkers
                         </Link>
                         <Link
+                            v-if="current.can.manageBilling"
+                            href="/organization/billing"
+                            :class="[navLinkClass, page.url.startsWith('/organization/billing') && activeClass]"
+                        >
+                            Abonnement
+                        </Link>
+                        <Link
                             href="/organization/settings"
                             :class="[navLinkClass, page.url.startsWith('/organization/settings') && activeClass]"
                         >
@@ -98,6 +148,28 @@ const activeClass = 'bg-slate-100 text-slate-900';
         </header>
 
         <main class="mx-auto max-w-5xl px-4 py-8">
+            <div
+                v-if="billingNotice"
+                role="status"
+                class="mb-6 flex flex-col gap-2 rounded-md border px-4 py-3 text-sm sm:flex-row sm:items-center"
+                :class="
+                    billingNotice.tone === 'red'
+                        ? 'border-red-200 bg-red-50 text-red-900'
+                        : 'border-amber-200 bg-amber-50 text-amber-900'
+                "
+            >
+                <p class="flex-1">{{ billingNotice.text }}</p>
+                <Link
+                    v-if="current?.can.manageBilling && !page.url.startsWith('/organization/billing')"
+                    href="/organization/billing"
+                    class="font-semibold underline"
+                >
+                    Abonnement regelen
+                </Link>
+                <p v-else-if="!current?.can.manageBilling" class="text-xs">
+                    Een eigenaar of beheerder kan dit regelen.
+                </p>
+            </div>
             <FlashMessages class="mb-6" />
             <h1 class="mb-6 text-2xl font-semibold">{{ title }}</h1>
             <slot />

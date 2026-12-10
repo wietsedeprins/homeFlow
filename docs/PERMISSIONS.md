@@ -1,6 +1,6 @@
 # HomeFlow -- Rollen en permissies
 
-**Versie:** Sprint 9 · **Datum:** 10 december 2026
+**Versie:** Sprint 10 · **Datum:** 10 december 2026
 
 Dit document beschrijft wat elke rol mag. De bron van waarheid in code is
 `OrganizationRole::permissions()` (rollen → `OrganizationPermission`),
@@ -40,6 +40,8 @@ Iedere controle gebeurt server-side; de frontend verbergt alleen knoppen.
 | Alle werkorders van de organisatie zien⁸     |  ✅   |  ✅   |   ✅    |     ❌     |   ✅   |
 | Werkorder aanmaken, wijzigen, toewijzen, annuleren⁸ | ✅ | ✅ |  ✅    |     ❌     |   ❌   |
 | Toegewezen werkorder zien en uitvoeren⁹      |  ✅   |  ✅   |   ✅    |     ✅     |   ✅   |
+| Abonnement bekijken, kiezen, wijzigen, opzeggen¹⁰ | ✅ |  ✅   |   ❌    |     ❌     |   ❌   |
+| Gegevens exporteren (ZIP met CSV)¹⁰          |  ✅   |  ✅   |   ❌    |     ❌     |   ❌   |
 
 ¹ Niet voor owners of owner-uitnodigingen.
 ² Niet als laatste owner.
@@ -53,11 +55,21 @@ Iedere controle gebeurt server-side; de frontend verbergt alleen knoppen.
   een grant *Bewerken*. Werkorders van een andere organisatie geven 404 (ADR 0012).
 ⁹ Zien: zolang de werkorder aan jou is toegewezen en de grant actief is. Uitvoeren (starten,
   notities, foto's, afronden): alleen met een grant *Bewerken* en zolang de werkorder open is.
+¹⁰ Ook als het abonnement alleen-lezen is (ADR 0014). Andere rollen krijgen 403.
+
+**Abonnement (Sprint 10, ADR 0014):** elke actie die een organisatie iets laat toevoegen of
+wijzigen, vraagt bovenop de rechten hierboven een abonnement dat wijzigingen toelaat: proef,
+actief, grace of opgezegd binnen de betaalde periode. In alleen-lezen kan iedereen alles nog
+zien, maar niets toevoegen of wijzigen: 403, of een foutmelding bij het formulier. Facturatie,
+export, leden verwijderen en de organisatiegegevens blijven mogelijk. De planlimieten
+(medewerkers, woningen, opslag) gelden bij uitnodigen en aanvaarden, bij registreren en
+aanvaarden van woningen, en bij opladen door het bedrijf. Eigenaars en bewoners van een woning
+worden nooit door een abonnement beperkt.
 
 Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 `organization.manage_members`, `properties.accept_access`, `properties.view_shared`,
 `properties.edit_shared`, `properties.create`, `customers.view`, `customers.manage`,
-`work_orders.view`, `work_orders.manage`.
+`work_orders.view`, `work_orders.manage`, `billing.manage`.
 
 ## 3. Woningmatrix
 

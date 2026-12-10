@@ -4,7 +4,10 @@ import { computed } from 'vue';
 
 const page = usePage();
 const success = computed(() => page.props.flash.success);
-const error = computed(() => page.props.flash.error);
+// Plan limits and read-only refusals come back as the "billing" error, from any form.
+const error = computed(
+    () => page.props.flash.error ?? (page.props.errors as Record<string, string | undefined>).billing,
+);
 </script>
 
 <template>

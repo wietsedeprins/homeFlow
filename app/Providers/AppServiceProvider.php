@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Domain\Billing\Gateways\FakeGateway;
+use App\Domain\Billing\Gateways\MollieGateway;
+use App\Domain\Billing\Gateways\PaymentGateway;
 use App\Domain\Organizations\OrganizationContext;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -17,6 +20,22 @@ class AppServiceProvider extends ServiceProvider
     {
         // One instance per request (also correct under long-running workers).
         $this->app->scoped(OrganizationContext::class);
+
+        // Payment provider (ADR 0014). The fake driver never runs in production.
+        $this->app->singleton(FakeGateway::class, fn () => new FakeGateway(cache()->store()));
+        $this->app->singleton(PaymentGateway::class, function (): PaymentGateway {
+            if (config('homeflow.billing.driver') === 'mollie') {
+                $key = config('services.mollie.key');
+
+                return new MollieGateway(is_string($key) ? $key : '', config()->string('services.mollie.base_url'));
+            }
+
+            if ($this->app->isProduction()) {
+                throw new \RuntimeException('HOMEFLOW_BILLING_DRIVER=fake is not allowed in production.');
+            }
+
+            return $this->app->make(FakeGateway::class);
+        });
     }
 
     public function boot(): void
@@ -50,6 +69,15 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Public QR pages (Sprint 6): enough for a person scanning, stops token guessing.
+        // Billing (Sprint 10): checkout and plan changes per user; provider webhooks per IP.
+        RateLimiter::for('billing', function (Request $request) {
+            $user = $request->user();
+
+            return Limit::perHour(30)->by($user instanceof User ? $user->id : $request->ip());
+        });
+
+        RateLimiter::for('billing-webhook', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+
         RateLimiter::for('qr-scan', function (Request $request) {
             return Limit::perMinute(30)->by($request->ip());
         });

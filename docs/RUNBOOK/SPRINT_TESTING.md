@@ -1565,3 +1565,197 @@ make demo
 ```bash
 make down
 ```
+
+## Sprint 10 -- Billing
+
+**Doel:** controleren dat plannen, proefperiode, checkout, webhook-verwerking, plan wijzigen,
+opzeggen, grace period, alleen-lezen en export werken, en dat limieten server-side gelden
+(ADR 0014). Lokaal draait alles met de **fake-driver**: een testbetaalpagina binnen HomeFlow, dus
+zonder Mollie-account en zonder echt geld.
+
+### 1. Voorbereiden
+
+```bash
+cd homeFlow
+```
+
+```bash
+git checkout main
+```
+
+```bash
+git pull
+```
+
+Neem de nieuwe variabelen over uit `.env.example`:
+- `HOMEFLOW_BILLING_DRIVER=fake`;
+- `HOMEFLOW_BILLING_TRIAL_DAYS=14`;
+- `HOMEFLOW_BILLING_GRACE_DAYS=7`;
+- `MOLLIE_KEY=` (leeg laten).
+
+Zonder deze regels gelden dezelfde standaardwaarden.
+
+`make setup` voert de nieuwe migration uit (plannen, abonnementen, betalingen):
+
+```bash
+make setup
+```
+
+Demodata laden. Dit **leegt de lokale database**:
+
+```bash
+make demo
+```
+
+In de demodata:
+- *Demo Installaties* (Olivia) heeft een actief Starter-abonnement per maand;
+- *Ander Installatiebedrijf* (`ander@homeflow.test`) zit in de proefperiode.
+
+### 2. Automatische controles
+
+```bash
+make check
+```
+
+✅ Verwacht: alles groen, Pest meldt `368 passed`.
+
+### 3. Handmatige tests in de browser
+
+**A. Abonnementspagina**
+
+1. Meld aan als `eigenaar@homeflow.test` (Olivia) en open **Abonnement** in het menu.
+   ✅ Je ziet:
+   - *Starter*, met de status **Actief**, maandelijks;
+   - de datum van de volgende betaling;
+   - het gebruik: medewerkers 2/3 en woningen 2/100, plus de opslag;
+   - de kaart *Pro* met de knop **Overschakelen naar Pro**;
+   - één betaalde betaling in de lijst.
+2. Maak het venster smal (gsm).
+   ✅ De pagina scrollt niet horizontaal.
+
+**B. Proef → betalen (fake checkout)**
+
+1. Meld aan als `ander@homeflow.test`.
+   ✅ Er staat geen banner zolang de proef nog meer dan 7 dagen loopt. **Abonnement** toont
+   *Proefperiode* met de einddatum.
+2. Kies het jaarlijkse interval en klik op **Kies Pro**.
+   ✅ Je komt op de testbetaalpagina "Testbetaling van € 790,00".
+3. Klik **Mislukt**.
+   ✅ Terug op de abonnementspagina: "De betaling is niet gelukt. Je kan het opnieuw proberen." Het
+   abonnement is nog steeds *Proefperiode*.
+4. Herhaal stap 2 en klik **Betalen**.
+   ✅ Je ziet "Bedankt! Je abonnement is actief." en *Pro*, jaarlijks, **Actief**. De limieten zijn nu 15,
+   1000 en 100 GB.
+
+**C. Mislukte verlenging → grace → herstel**
+
+```bash
+docker compose exec app php artisan billing:fake-renewal ander-installatiebedrijf --failed
+```
+
+1. Ververs de pagina.
+   ✅ Er staat een oranje banner: "De betaling van je abonnement is mislukt… alleen-lezen op
+   <datum over 7 dagen>". Werken gaat nog gewoon.
+2. Klik bij *Pro* op **Kies Pro** (onder de kop **Opnieuw betalen**) en daarna op de testpagina
+   **Betalen**.
+   ✅ De banner is weg en het abonnement is weer **Actief**.
+
+Een geslaagde verlenging kun je zo testen:
+
+```bash
+docker compose exec app php artisan billing:fake-renewal ander-installatiebedrijf
+```
+
+✅ De volgende betaaldatum schuift één periode op, en er staat een nieuwe betaling in de lijst.
+
+**D. Plan wijzigen en opzeggen**
+
+1. Klik als Olivia op **Overschakelen naar Pro** en bevestig.
+   ✅ "Je abonnement is gewijzigd. De nieuwe prijs geldt vanaf de volgende betaling." De nieuwe
+   limieten gelden meteen.
+2. Probeer terug te gaan naar *Starter*.
+   ✅ Dat lukt, want het gebruik past nog in Starter.
+3. Klik **Abonnement opzeggen** en bevestig.
+   ✅ Je ziet:
+   - de status **Opgezegd**;
+   - de tekst "Opgezegd. Je kan verder werken tot <datum>…";
+   - werken gaat nog gewoon.
+
+**E. Alleen-lezen (proef verlopen)**
+
+Zet de proef van Ander in het verleden:
+
+```bash
+docker compose exec pgsql psql -U homeflow -d homeflow -c "update subscriptions set status='trialing', interval=null, current_period_ends_at=null, grace_ends_at=null, cancelled_at=null, provider_subscription_id=null, trial_ends_at=now() - interval '1 day' where organization_id=(select id from organizations where slug='ander-installatiebedrijf');"
+```
+
+Meld daarna aan als `ander@homeflow.test`.
+
+✅ Verwacht:
+- een rode banner: "alleen-lezen";
+- je kunt alles nog bekijken;
+- **Klant toevoegen**, **Woning registreren** en **Medewerker uitnodigen** geven de melding over
+  het abonnement of een 403;
+- **Abonnement** en **Export downloaden** werken nog.
+
+**F. Export**
+
+1. Klik als Olivia op **Abonnement → Export downloaden**.
+   ✅ Je downloadt `homeflow-export-demo-installaties-<datum>.zip`, met daarin `klanten.csv`,
+   `woningen.csv`, `installaties.csv` en `werkorders.csv`. Ze openen correct in Numbers of
+   Excel: puntkomma als scheidingsteken, accenten in orde.
+
+**G. Audit log**
+
+```bash
+docker compose exec pgsql psql -U homeflow -d homeflow -c "select event, metadata from audit_logs where event like 'billing.%' order by created_at desc limit 10;"
+```
+
+✅ Je ziet de checkout, de activatie, de mislukte betaling, de planwijziging, de opzegging en de
+export. Er staan alleen plannen, bedragen en aantallen in, geen namen of e-mailadressen.
+
+**H. (Optioneel) Mollie-testmodus**
+
+Hiervoor heb je een Mollie-account nodig, met een **test**-sleutel `test_…`. Gebruik nooit een
+`live_`-sleutel lokaal.
+
+1. Zet in `.env`:
+   ```
+   HOMEFLOW_BILLING_DRIVER=mollie
+   MOLLIE_KEY=test_...
+   ```
+2. Herstart met `make down` en `make up`.
+
+Een checkout opent nu de testpagina van Mollie. Kies daar *Paid*. De terugkeerpagina activeert het
+abonnement ook zonder publieke webhook-URL.
+
+Een verlenging handmatig verwerken:
+
+```bash
+docker compose exec app php artisan billing:sync-payment tr_xxx
+```
+
+Zet de driver daarna terug op `fake`.
+
+### 4. Negatieve tests
+
+| # | Test | ✅ Verwacht |
+| - | ---- | ---------- |
+| 1 | Als `technicus@homeflow.test` (Tom) `/organization/billing` openen | Geen menu-item; de URL geeft 403 |
+| 2 | Tom opent `/organization/billing/export` | 403 |
+| 3 | `curl -X POST localhost:8000/webhooks/mollie -d id=tr_onbestaand` | 200, er verandert niets |
+| 4 | Dezelfde webhook twee keer sturen (gedekt door `BillingTest`) | De periode wordt één keer verlengd |
+| 5 | Als Ander de terugkeer-URL van een betaling van Demo Installaties openen | 404 |
+| 6 | Als Olivia `members` van Starter op 2 zetten (`update plan_features ...`) en een medewerker uitnodigen | "Je abonnement laat geen extra medewerkers toe…" |
+| 7 | Als Henk (`home@`) iets wijzigen op *Ons huis* terwijl Demo Installaties alleen-lezen is | Lukt: een eigenaar wordt nooit beperkt |
+| 8 | Downgrade naar Starter met meer dan 3 medewerkers | Geweigerd, met de uitleg welke limiet overschreden is |
+
+### 5. Opruimen
+
+```bash
+make demo
+```
+
+```bash
+make down
+```

@@ -4,6 +4,7 @@ namespace App\Domain\WorkOrders;
 
 use App\Domain\Access\Enums\AccessPermission;
 use App\Domain\Access\PropertyAccess;
+use App\Domain\Billing\Entitlements;
 use App\Domain\Organizations\Enums\OrganizationPermission;
 use App\Domain\Organizations\OrganizationContext;
 use App\Domain\Properties\Enums\PropertyStatus;
@@ -30,6 +31,7 @@ class WorkOrderAccess
     public function __construct(
         private readonly PropertyAccess $access,
         private readonly OrganizationContext $context,
+        private readonly Entitlements $entitlements,
     ) {}
 
     /** The user's current membership, if it is in the organization of the work order. */
@@ -99,7 +101,8 @@ class WorkOrderAccess
         }
 
         return $this->isAssignee($user, $workOrder)
-            && ($this->access->grantOf($workOrder->organization, $workOrder->property)?->permission->allows(AccessPermission::Edit) ?? false);
+            && ($this->access->grantOf($workOrder->organization, $workOrder->property)?->permission->allows(AccessPermission::Edit) ?? false)
+            && $this->entitlements->allowsChanges($workOrder->organization);
     }
 
     /**

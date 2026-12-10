@@ -333,6 +333,46 @@ elke (her)toewijzing staat in `work_order_logs`.
 Afwijking van het oorspronkelijke ontwerp: naam `asset_qr_codes`, geen `expires_at` (nog geen
 vervaldatum), een versleutelde kopie van de token naast de hash (ADR 0010).
 
+### plans *(Sprint 10, ADR 0014)*
+
+-   id UUID PK, key unique (`starter`, `pro`), name, description nullable
+-   monthly_price_cents, yearly_price_cents nullable, currency char(3) (EUR)
+-   is_active, sort_order, timestamps
+-   Startwaarden via de migration; wijzigen in de database, niet in code (BILL-001/002).
+
+### plan_features *(Sprint 10)*
+
+-   id UUID PK, plan_id FK (cascade), key (`members`, `properties`, `storage_bytes`, uitbreidbaar)
+-   limit_value bigint nullable -- null = onbeperkt; unique (plan_id, key)
+
+### subscriptions *(Sprint 10)*
+
+Eén per organisatie: de lokale projectie van de status bij Mollie.
+
+-   id UUID PK, organization_id FK unique (restrict), plan_id FK (restrict)
+-   status (`trialing`, `active`, `past_due`, `cancelled`; CHECK), interval (`month`, `year`)
+-   trial_ends_at, current_period_ends_at, grace_ends_at, cancelled_at
+-   provider, provider_customer_id, provider_subscription_id, provider_mandate_id
+-   CHECKs: trialing ⇒ trial_ends_at; niet-trialing ⇒ interval en current_period_ends_at;
+    past_due ⇒ grace_ends_at; cancelled ⇔ cancelled_at
+-   De toegelaten toestand (proef, actief, grace, opgezegd, alleen-lezen) volgt uit de datums
+    (`Subscription::state()`).
+
+### payments *(Sprint 10)*
+
+-   id UUID PK, organization_id, subscription_id, plan_id FK (restrict), interval
+-   provider, provider_payment_id -- unique (provider, provider_payment_id)
+-   sequence_type (`first`, `recurring`), amount_cents, currency
+-   status (statussen van Mollie; CHECK), paid_at (CHECK: betaald ⇔ paid_at)
+-   created_by_user_id nullable; geen kaart- of bankgegevens
+
+### billing_events *(Sprint 10)*
+
+Inbox van verwerkte providerevents: blokkeert dubbele verwerking.
+
+-   id UUID PK, provider, resource_id, resource_status -- unique (provider, resource_id, resource_status)
+-   organization_id nullable, result (`processed`, `ignored`), created_at
+
 ## 3. Indexen
 
 Voorzie indexen op: - alle foreign keys; - organization_id + status; -

@@ -41,4 +41,16 @@ return [
         'overdue_days_after' => (int) env('HOMEFLOW_MAINTENANCE_OVERDUE_DAYS_AFTER', 7),
     ],
 
+    // Billing (Sprint 10, ADR 0014). Plans, prices and limits live in the database.
+    'billing' => [
+        // 'mollie' talks to the Mollie API; 'fake' is a local checkout for development and tests
+        // and is refused in production.
+        'driver' => env('HOMEFLOW_BILLING_DRIVER', 'fake'),
+        'trial_days' => (int) env('HOMEFLOW_BILLING_TRIAL_DAYS', 14),
+        // The plan whose limits apply during the trial.
+        'trial_plan' => env('HOMEFLOW_BILLING_TRIAL_PLAN', 'starter'),
+        // Days of normal use after a failed renewal, or after the period ended without a payment.
+        'grace_days' => (int) env('HOMEFLOW_BILLING_GRACE_DAYS', 7),
+    ],
+
 ];

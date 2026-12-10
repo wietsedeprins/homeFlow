@@ -3,6 +3,7 @@
 namespace App\Domain\Access;
 
 use App\Domain\Access\Enums\AccessPermission;
+use App\Domain\Billing\Entitlements;
 use App\Domain\Organizations\Enums\OrganizationPermission;
 use App\Domain\Organizations\OrganizationContext;
 use App\Domain\Properties\Enums\PropertyStatus;
@@ -34,7 +35,10 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class PropertyAccess
 {
-    public function __construct(private readonly OrganizationContext $context) {}
+    public function __construct(
+        private readonly OrganizationContext $context,
+        private readonly Entitlements $entitlements,
+    ) {}
 
     public function isOwner(User $user, Property $property): bool
     {
@@ -88,7 +92,7 @@ class PropertyAccess
         }
 
         return $this->isOwner($user, $property)
-            || $this->organizationAllows($user, $property, AccessPermission::Edit);
+            || $this->organizationCanChange($user, $property);
     }
 
     /**
@@ -111,19 +115,39 @@ class PropertyAccess
     public function canInviteOwner(User $user, Property $property): bool
     {
         return ! $property->isArchived()
-            && ($this->isOwner($user, $property) || $this->isSteward($user, $property));
+            && ($this->isOwner($user, $property) || $this->stewardMayChange($user, $property));
     }
 
     public function canArchive(User $user, Property $property): bool
     {
         return ! $property->isArchived()
-            && ($this->isOwner($user, $property) || $this->isSteward($user, $property));
+            && ($this->isOwner($user, $property) || $this->stewardMayChange($user, $property));
     }
 
     public function canRestore(User $user, Property $property): bool
     {
         return $property->isArchived()
-            && ($this->isOwner($user, $property) || $this->isSteward($user, $property));
+            && ($this->isOwner($user, $property) || $this->stewardMayChange($user, $property));
+    }
+
+    /** A steward acts for its organization, so its subscription must allow changes (ADR 0014). */
+    private function stewardMayChange(User $user, Property $property): bool
+    {
+        return $this->isSteward($user, $property) && $this->currentOrganizationAllowsChanges($user);
+    }
+
+    /** Edit through the current organization's grant, if its subscription allows changes. */
+    private function organizationCanChange(User $user, Property $property): bool
+    {
+        return $this->organizationAllows($user, $property, AccessPermission::Edit)
+            && $this->currentOrganizationAllowsChanges($user);
+    }
+
+    private function currentOrganizationAllowsChanges(User $user): bool
+    {
+        $organization = $this->context->resolve($user)?->organization;
+
+        return $organization !== null && $this->entitlements->allowsChanges($organization);
     }
 
     /** Only owners give or revoke access, invite people and manage co-owners. */
@@ -233,7 +257,7 @@ class PropertyAccess
      */
     public function organizationCanEdit(User $user, Property $property): bool
     {
-        return ! $property->isArchived() && $this->organizationAllows($user, $property, AccessPermission::Edit);
+        return ! $property->isArchived() && $this->organizationCanChange($user, $property);
     }
 
     /**
@@ -259,7 +283,8 @@ class PropertyAccess
         return $membership !== null
             && $membership->isActive()
             && $membership->role->can(OrganizationPermission::CreateProperties)
-            && $membership->role->can(OrganizationPermission::EditSharedProperties);
+            && $membership->role->can(OrganizationPermission::EditSharedProperties)
+            && $this->entitlements->allowsChanges($membership->organization);
     }
 
     /** Whether the user may accept access grants on behalf of this organization. */

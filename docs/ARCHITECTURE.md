@@ -596,6 +596,20 @@ bewaart een lokale projectie van de abonnementsstatus.
 -   Geen kaartgegevens zelf opslaan.
 -   Btw- en facturatievereisten met Belgische boekhouder valideren.
 
+*Implementatie (Sprint 10, ADR 0014):*
+- **Provider:** Mollie. Omdat Mollie zijn webhooks niet ondertekent, haalt HomeFlow de betaling
+  altijd zelf op met de API-sleutel, in plaats van een handtekening te controleren.
+- **Duplicaten:** de inbox `billing_events` blokkeert ze, met een unieke sleutel op (provider,
+  betaling, status).
+- **Code:** de domeinmodule `app/Domain/Billing` bevat:
+  - `Entitlements`: toestand, limieten, telling en proefperiode;
+  - `ProcessPayment`;
+  - `ManageSubscription`;
+  - `ExportOrganizationData`;
+  - `PaymentGateway` (Mollie en fake).
+- **Handhaving:** in `PropertyAccess`, `WorkOrderAccess`, `CustomerPolicy` en de acties die
+  medewerkers, woningen of opslag toevoegen.
+
 ------------------------------------------------------------------------
 
 ## 14. Security en privacy

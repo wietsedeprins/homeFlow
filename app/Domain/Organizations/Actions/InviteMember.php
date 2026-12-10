@@ -2,6 +2,8 @@
 
 namespace App\Domain\Organizations\Actions;
 
+use App\Domain\Billing\Entitlements;
+use App\Domain\Billing\Enums\PlanLimit;
 use App\Domain\Organizations\Enums\MembershipStatus;
 use App\Domain\Organizations\Enums\OrganizationRole;
 use App\Domain\Organizations\Notifications\OrganizationInvitationNotification;
@@ -17,7 +19,10 @@ use Illuminate\Validation\ValidationException;
 
 class InviteMember
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly Entitlements $entitlements,
+    ) {}
 
     /**
      * Invite an e-mail address to the actor's organization. An earlier open invitation for the
@@ -57,6 +62,9 @@ class InviteMember
                 $old->save();
                 $this->audit->record(AuditEvent::INVITATION_REVOKED, $actor->user, $organization, $old, ['reason' => 'superseded']);
             }
+
+            // The superseded invitation no longer counts; the new one does (ADR 0014).
+            $this->entitlements->ensureWithinLimit($organization, PlanLimit::Members);
 
             $invitation = new OrganizationInvitation;
             $invitation->organization_id = $organization->id;
