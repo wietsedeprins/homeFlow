@@ -7,6 +7,7 @@ use App\Domain\Access\Enums\GrantStatus;
 use App\Domain\Access\PropertyAccess;
 use App\Domain\Assets\Enums\AssetStatus;
 use App\Domain\Customers\Enums\CustomerStatus;
+use App\Domain\Documents\DocumentAccess;
 use App\Domain\Organizations\Enums\OrganizationPermission;
 use App\Domain\Organizations\OrganizationContext;
 use App\Domain\Properties\Actions\ArchiveProperty;
@@ -20,6 +21,7 @@ use App\Http\Requests\Properties\PropertyDetailsRequest;
 use App\Http\Requests\Properties\StorePropertyRequest;
 use App\Models\Asset;
 use App\Models\Customer;
+use App\Models\Document;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\Property;
@@ -43,6 +45,7 @@ class PropertyController extends Controller
     public function __construct(
         private readonly PropertyAccess $access,
         private readonly OrganizationContext $context,
+        private readonly DocumentAccess $documents,
     ) {}
 
     public function index(Request $request): Response
@@ -198,6 +201,7 @@ class PropertyController extends Controller
                 'archive' => $this->access->canArchive($user, $property),
                 'restore' => $this->access->canRestore($user, $property),
                 'createAsset' => $this->access->canEdit($user, $property),
+                'createDocument' => $this->access->canEdit($user, $property),
             ],
             'sharedVia' => $grant === null ? null : [
                 'organizationName' => $this->context->organization()?->name,
@@ -234,6 +238,13 @@ class PropertyController extends Controller
                 'hasValidWarranty' => $asset->hasValidWarranty(),
                 'isArchived' => $asset->isArchived(),
             ])
+            ->all());
+
+        $props['documents'] = array_values($this->documents->visible($user, $property)
+            ->orderByRaw('archived_at is not null')
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(fn (Document $document) => $document->toSummary())
             ->all());
 
         return Inertia::render('Properties/Show', $props);

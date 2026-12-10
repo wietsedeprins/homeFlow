@@ -1,6 +1,6 @@
 # HomeFlow -- Rollen en permissies
 
-**Versie:** Sprint 4 · **Datum:** 10 december 2026
+**Versie:** Sprint 5 · **Datum:** 10 december 2026
 
 Dit document beschrijft wat elke rol mag. De bron van waarheid in code is
 `OrganizationRole::permissions()` (rollen → `OrganizationPermission`),
@@ -68,6 +68,9 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 | Gearchiveerde woning bewerken / delen   |    ❌    |              ❌               |           ❌           |    ❌ (404)   |
 | Installaties bekijken                   |    ✅    |              ✅               |           ✅           |    ❌ (404)   |
 | Installatie toevoegen, wijzigen, archiveren⁶ | ✅  |           ❌ (403)            | alleen bij *Bewerken*  |    ❌ (404)   |
+| Documenten bekijken en downloaden⁷      |    ✅    |      ✅ (niet *alleen eigenaars*) | ✅ (niet *alleen eigenaars*)⁸ | ❌ (404) |
+| Document opladen, wijzigen, archiveren⁹ |    ✅    |           ❌ (403)            | alleen bij *Bewerken*  |    ❌ (404)   |
+| Document definitief verwijderen         |   ✅¹⁰   |           ❌ (403)            |        ❌ (403)        |    ❌ (404)   |
 
 ¹ Plus de organisatierol uit §2, en alleen in de context van die organisatie.
 ² Je ziet alleen je eigen e-mailadres.
@@ -76,6 +79,13 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 ⁵ Steward: de organisatie met een grant *Bewerken* op een woning **zonder eigenaar**, voor een
   rol met `properties.create` (owner, admin, manager). Vervalt zodra een eigenaar aanvaardt.
 ⁶ Niet bij een gearchiveerde woning of installatie (ADR 0008). Technici: pas via werkorders.
+⁷ Ook bij een gearchiveerde woning en voor gearchiveerde documenten. Een document dat je niet
+  mag zien, geeft 404 (ADR 0009).
+⁸ Uitzondering: een organisatie ziet de documenten die ze zelf opgeladen heeft, ook als die
+  *alleen eigenaars* zijn, zolang ze de woning mag zien.
+⁹ Niet bij een gearchiveerde woning. Een gearchiveerd document moet eerst hersteld worden.
+¹⁰ Alleen voor een gearchiveerd document, niet bij een gearchiveerde woning. Het bestand wordt
+  gewist; de metadata en het auditlog blijven.
 
 ## 4. Vaste regels
 
@@ -91,10 +101,12 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 - Een gearchiveerde woning is alleen-lezen en onzichtbaar voor organisaties, behalve de steward.
 - Records van een andere woning (eigenaars, leden, uitnodigingen, grants, installaties) geven **404**.
 - Een installatie geeft nooit eigen toegang: rechten volgen altijd de woning.
+- Een document geeft nooit eigen toegang: de woning beslist, de zichtbaarheid van het document
+  kan alleen verder beperken (ADR 0009).
 
 ## 5. Nog niet geïmplementeerd
 
 - Platformadmin-rol en admin-omgeving.
-- Delen per installatie of document (Sprint 4 en 5).
+- Een installatie of document delen met een bedrijf dat de woning niet mag zien.
 - Werkordertoegang voor technici (Sprint 8).
 - Een bedrijf dat zelf de toegang tot een woning opgeeft.

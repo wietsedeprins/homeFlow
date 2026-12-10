@@ -4,6 +4,7 @@ use App\Http\Controllers\Assets\AssetController;
 use App\Http\Controllers\Customers\CustomerController;
 use App\Http\Controllers\Customers\CustomerPropertyController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Documents\DocumentController;
 use App\Http\Controllers\Organizations\AcceptInvitationController;
 use App\Http\Controllers\Organizations\InvitationController;
 use App\Http\Controllers\Organizations\LeaveOrganizationController;
@@ -68,6 +69,26 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('/', [AssetController::class, 'update'])->name('update');
             Route::post('/archive', [AssetController::class, 'archive'])->name('archive');
             Route::post('/restore', [AssetController::class, 'restore'])->name('restore');
+        });
+
+        // Documents (ADR 0009): files are streamed after a policy check, never served from storage.
+        Route::get('/documents/create', [DocumentController::class, 'create'])->name('documents.create');
+        Route::post('/documents', [DocumentController::class, 'store'])
+            ->middleware('throttle:document-uploads')
+            ->name('documents.store');
+        Route::prefix('/documents/{document}')->whereUuid('document')->name('documents.')->group(function () {
+            Route::get('/', [DocumentController::class, 'show'])->name('show');
+            Route::get('/edit', [DocumentController::class, 'edit'])->name('edit');
+            Route::put('/', [DocumentController::class, 'update'])->name('update');
+            Route::get('/download', [DocumentController::class, 'download'])
+                ->middleware('throttle:document-downloads')
+                ->name('download');
+            Route::get('/preview', [DocumentController::class, 'preview'])
+                ->middleware('throttle:document-downloads')
+                ->name('preview');
+            Route::post('/archive', [DocumentController::class, 'archive'])->name('archive');
+            Route::post('/restore', [DocumentController::class, 'restore'])->name('restore');
+            Route::delete('/', [DocumentController::class, 'purge'])->name('purge');
         });
 
         Route::post('/access-grants', [AccessGrantController::class, 'store'])

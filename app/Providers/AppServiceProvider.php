@@ -36,6 +36,19 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Invitation links carry a 64-character random token; this only slows down guessing.
+        // Documents (Sprint 5): generous for normal use, limits scraping and storage abuse.
+        RateLimiter::for('document-uploads', function (Request $request) {
+            $user = $request->user();
+
+            return Limit::perHour(100)->by($user instanceof User ? $user->id : $request->ip());
+        });
+
+        RateLimiter::for('document-downloads', function (Request $request) {
+            $user = $request->user();
+
+            return Limit::perMinute(120)->by($user instanceof User ? $user->id : $request->ip());
+        });
+
         RateLimiter::for('invitation-token', function (Request $request) {
             return Limit::perMinute(20)->by($request->ip());
         });

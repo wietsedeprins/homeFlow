@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import AppButton from '@/components/AppButton.vue';
+import DocumentList from '@/components/DocumentList.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import type { DocumentSummary } from '@/types';
 import { Link, router } from '@inertiajs/vue3';
 
 const props = defineProps<{
@@ -22,7 +24,8 @@ const props = defineProps<{
         archivedAt: string | null;
         fields: { label: string; value: string }[];
     };
-    can: { update: boolean; archive: boolean; restore: boolean };
+    documents: DocumentSummary[];
+    can: { createDocument: boolean; update: boolean; archive: boolean; restore: boolean };
 }>();
 
 const base = `/properties/${props.property.id}/assets/${props.asset.id}`;
@@ -102,6 +105,24 @@ function restore(): void {
             <p v-if="asset.description" class="mt-4 text-sm whitespace-pre-line text-slate-700">
                 {{ asset.description }}
             </p>
+        </section>
+
+        <section class="mt-8 max-w-2xl">
+            <div class="mb-3 flex items-center justify-between gap-3">
+                <h2 class="font-semibold">Documenten</h2>
+                <Link
+                    v-if="can.createDocument"
+                    :href="`/properties/${property.id}/documents/create?asset=${asset.id}`"
+                    class="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+                >
+                    Document opladen
+                </Link>
+            </div>
+            <DocumentList
+                :property-id="property.id"
+                :documents="documents"
+                empty-text="Er zijn nog geen documenten bij deze installatie, zoals een factuur, handleiding of garantiebewijs."
+            />
         </section>
 
         <section v-if="can.archive" class="mt-8 max-w-2xl rounded-lg border border-slate-200 bg-white p-6">

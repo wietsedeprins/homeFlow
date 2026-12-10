@@ -212,6 +212,20 @@ class PropertyAccess
         return $this->context->resolve($user)?->organization;
     }
 
+    /**
+     * The user's current organization, if it may see this property itself (active grant with a
+     * role that may view, or the steward of an archived property). Used for "the company sees its
+     * own uploads" (ADR 0009); owners and members get null.
+     */
+    public function viewingOrganization(User $user, Property $property): ?Organization
+    {
+        $allowed = $property->isArchived()
+            ? $this->isSteward($user, $property)
+            : $this->organizationAllows($user, $property, AccessPermission::View);
+
+        return $allowed ? $this->context->resolve($user)?->organization : null;
+    }
+
     /** Whether this member may register properties for the organization (ADR 0007). */
     public function canRegisterFor(?OrganizationMember $membership): bool
     {

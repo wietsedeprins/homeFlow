@@ -107,6 +107,12 @@ class Property extends Model
         return $this->hasMany(Asset::class);
     }
 
+    /** @return HasMany<Document, $this> */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
     /** @return BelongsToMany<Customer, $this> */
     public function customers(): BelongsToMany
     {

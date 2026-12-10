@@ -235,10 +235,10 @@ verplicht, met een afzonderlijk implementatieticket voor RLS.
 
 #### Documents
 
--   `documents`
--   `document_versions`
--   `document_entity_links`
--   `document_access_grants`
+-   `documents` (Sprint 5; koppeling aan woning en installatie via expliciete FK's, ADR 0009)
+-   `document_versions` (later; nu is een nieuwe versie een nieuw document)
+-   ~~`document_entity_links`~~ → expliciete FK's op `documents` (ADR 0009)
+-   `document_access_grants` (later; nu per document "iedereen" of "alleen eigenaars", ADR 0009)
 
 #### Maintenance en werkorders
 
@@ -539,6 +539,9 @@ pagination, filtering, consistente foutstructuren en request validation.
 -   Tijdelijke signed URLs na autorisatie.
 -   Downloads loggen waar relevant.
 -   Back-up en retentiebeleid documenteren.
+
+*Stand Sprint 5 (ADR 0004):* in plaats van signed URLs streamt de app elk bestand na een
+policy-check. Signed URLs kunnen later bij grote bestanden, met een nieuwe ADR.
 
 ------------------------------------------------------------------------
 

@@ -97,6 +97,30 @@ versleuteld op de queue gezet en noemen het adres van de woning niet.
 -   Geen gevoelige bestandsnamen in publieke routes.
 -   Malware-scanning als uitbreiding vóór grotere schaal.
 
+**Stand Sprint 5 (ADR 0004 en ADR 0009):**
+
+- Bestanden staan op de private disk `documents`:
+  - `serve: false`, dus er is geen bestandsroute;
+  - productie: een private bucket.
+- Er zijn geen signed URLs: elke download en elk voorbeeld wordt door de app gestreamd na
+  `DocumentPolicy`, bij elke request. Ingetrokken toegang werkt dus meteen.
+- Storage keys zijn willekeurig (`random_bytes(32)`). De bestandsnaam staat alleen in de
+  database; bij download wordt hij opgeschoond (geen pad, geen stuurtekens of aanhalingstekens).
+- Upload:
+  - extensie op een allowlist;
+  - het MIME-type wordt uit de inhoud gelezen (finfo) en moet bij de extensie passen. Een
+    programma of webpagina met de extensie `.pdf` wordt geweigerd;
+  - de maximale grootte komt uit de config.
+- Antwoorden:
+  - `nosniff` en `Cache-Control: private, no-store`;
+  - download als `attachment`;
+  - een voorbeeld alleen voor PDF en gangbare afbeeldingen, afbeeldingen met CSP `sandbox`.
+- Zichtbaarheid *alleen eigenaars* geldt overal: lijsten, detail, download, voorbeeld en acties
+  geven 404.
+- Rate limits: opladen 100 per uur, downloaden 120 per minuut, per gebruiker.
+- Het auditlog bevat geen titels of bestandsnamen. Downloads worden gelogd.
+- Open: malwarescan en bewaartermijnen.
+
 ## 6. QR-beveiliging
 
 -   Cryptografisch willekeurige tokens.

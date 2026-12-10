@@ -57,3 +57,19 @@ export interface Paginated<T> {
     to: number | null;
     links: { url: string | null; label: string; active: boolean }[];
 }
+
+/** A document in lists and on its detail page (never the storage location). */
+export interface DocumentSummary {
+    id: string;
+    title: string;
+    typeLabel: string;
+    documentDate: string | null;
+    visibility: 'all' | 'owners';
+    visibilityLabel: string;
+    mimeType: string;
+    sizeBytes: number;
+    isPreviewable: boolean;
+    isImage: boolean;
+    isArchived: boolean;
+    uploadedAt: string;
+}

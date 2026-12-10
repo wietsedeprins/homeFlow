@@ -3,12 +3,14 @@
 namespace Database\Seeders;
 
 use App\Domain\Access\Enums\AccessPermission;
+use App\Domain\Documents\DocumentSettings;
 use App\Domain\Organizations\Enums\OrganizationRole;
 use App\Domain\Properties\Actions\CreateOrganizationProperty;
 use App\Domain\Properties\Enums\PropertyRole;
 use App\Models\Asset;
 use App\Models\AssetCategory;
 use App\Models\Customer;
+use App\Models\Document;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\Property;
@@ -17,6 +19,7 @@ use App\Models\PropertyMembership;
 use App\Models\PropertyOwnership;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -31,6 +34,9 @@ class DatabaseSeeder extends Seeder
         if (! app()->environment(['local', 'testing'])) {
             throw new RuntimeException('The demo seeder may only run in the local or testing environment.');
         }
+
+        // The database is rebuilt, so files of earlier demo runs on the local documents disk are orphans.
+        Storage::disk(DocumentSettings::disk())->deleteDirectory('');
 
         $owner = User::factory()->create(['name' => 'Olivia Eigenaar', 'email' => 'eigenaar@homeflow.test']);
         $technician = User::factory()->create(['name' => 'Tom Technicus', 'email' => 'technicus@homeflow.test']);
@@ -135,7 +141,7 @@ class DatabaseSeeder extends Seeder
         // Sprint 4: installations (fictitious serial numbers).
         $category = fn (string $slug): string => AssetCategory::query()->where('slug', $slug)->sole()->id;
 
-        Asset::factory()->for($house)->create([
+        $heatPump = Asset::factory()->for($house)->create([
             'asset_category_id' => $category('heat_pump'),
             'name' => 'Warmtepomp',
             'brand' => 'Testmerk',
@@ -179,6 +185,51 @@ class DatabaseSeeder extends Seeder
             'field_values' => ['power_kw' => 11.0, 'charge_points' => 1, 'smart_charging' => true],
             'created_by_user_id' => $owner->id,
             'created_by_organization_id' => $installer->id,
+        ]);
+
+        // Sprint 5: documents with fictitious content (written to the private documents disk).
+        Document::factory()->for($house)->create([
+            'asset_id' => $heatPump->id,
+            'title' => 'Factuur installatie warmtepomp',
+            'document_type' => 'invoice',
+            'document_date' => '2023-04-12',
+            'original_filename' => 'factuur-warmtepomp.pdf',
+            'uploaded_by_user_id' => $owner->id,
+            'uploaded_by_organization_id' => $installer->id,
+        ]);
+        Document::factory()->for($house)->create([
+            'asset_id' => $heatPump->id,
+            'title' => 'Handleiding warmtepomp',
+            'document_type' => 'manual',
+            'original_filename' => 'handleiding-hp8.pdf',
+            'uploaded_by_user_id' => $owner->id,
+            'uploaded_by_organization_id' => $installer->id,
+        ]);
+        Document::factory()->for($house)->photo()->create([
+            'title' => 'Foto meterkast',
+            'document_date' => now()->subMonths(2)->toDateString(),
+            'original_filename' => 'meterkast.png',
+            'uploaded_by_user_id' => $homeowner->id,
+        ]);
+        Document::factory()->for($house)->ownersOnly()->create([
+            'title' => 'Aankoopakte (fictief)',
+            'document_type' => 'contract',
+            'document_date' => '2018-09-01',
+            'original_filename' => 'aankoopakte.pdf',
+            'uploaded_by_user_id' => $homeowner->id,
+        ]);
+        Document::factory()->for($house)->ownersOnly()->create([
+            'title' => 'Offerte onderhoudscontract',
+            'document_type' => 'quote',
+            'original_filename' => 'offerte-onderhoud.pdf',
+            'uploaded_by_user_id' => $owner->id,
+            'uploaded_by_organization_id' => $installer->id,
+        ]);
+        Document::factory()->for($house)->archived()->create([
+            'title' => 'Oude offerte gasketel',
+            'document_type' => 'quote',
+            'original_filename' => 'offerte-ketel.pdf',
+            'uploaded_by_user_id' => $homeowner->id,
         ]);
     }
 }

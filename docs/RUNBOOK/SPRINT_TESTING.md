@@ -784,3 +784,188 @@ make demo
 ```bash
 make down
 ```
+
+## Sprint 5 -- Documenten
+
+**Doel:** controleren dat documenten privé bewaard worden, dat elke download langs een
+autorisatiecheck aan de serverkant gaat, dat type en grootte op de inhoud gecontroleerd worden en
+dat "alleen eigenaars" overal werkt (ADR 0004 en ADR 0009).
+
+### 1. Voorbereiden
+
+```bash
+cd homeFlow
+```
+
+```bash
+git checkout main
+```
+
+```bash
+git pull
+```
+
+`make setup` bouwt het image opnieuw: de PHP-uploadlimiet in Docker gaat naar 32 MB. Daarna
+draait de nieuwe migration.
+
+```bash
+make setup
+```
+
+Demodata laden. Dit **leegt de lokale database** en de lokale documentenmap:
+
+```bash
+make demo
+```
+
+Nieuw in de demodata, allemaal op *Ons huis*, met fictieve inhoud:
+
+| Document | Zichtbaar voor | Bijzonder |
+| -------- | -------------- | --------- |
+| *Factuur installatie warmtepomp* | iedereen | bij installatie *Warmtepomp*, opgeladen door Demo Installaties |
+| *Handleiding warmtepomp* | iedereen | bij installatie *Warmtepomp* |
+| *Foto meterkast* | iedereen | PNG met voorbeeld |
+| *Aankoopakte (fictief)* | alleen eigenaars | opgeladen door Henk |
+| *Offerte onderhoudscontract* | alleen eigenaars | opgeladen door Demo Installaties |
+| *Oude offerte gasketel* | iedereen | gearchiveerd |
+
+Maak op je Mac twee testbestanden. Het eerste is een webpagina die zich als PDF voordoet:
+
+```bash
+printf '<html><body><script>alert(1)</script></body></html>' > ~/Desktop/nep.pdf
+```
+
+Het tweede is een bestand van 25 MB:
+
+```bash
+mkfile 25m ~/Desktop/groot.pdf
+```
+
+### 2. Automatische controles
+
+```bash
+make check
+```
+
+✅ Verwacht: alles groen, Pest meldt `235 passed`.
+
+De bestanden staan buiten de publieke map, onder een willekeurige naam:
+
+```bash
+ls -R storage/app/private/documents | head
+```
+
+✅ Eén map met het id van *Ons huis* en 6 bestanden met namen van 64 tekens, geen `.pdf`.
+
+```bash
+ls public/storage 2>/dev/null || echo "geen publieke opslag"
+```
+
+✅ `geen publieke opslag`.
+
+### 3. Handmatige tests in de browser
+
+**A. Documenten bekijken als eigenaar**
+
+1. Meld aan als `home@homeflow.test` (Henk) en open *Ons huis*.
+   ✅ Sectie **Documenten** met zes documenten:
+   - *Aankoopakte (fictief)* en *Offerte onderhoudscontract* hebben het label *Alleen eigenaars*;
+   - *Oude offerte gasketel* staat onderaan, in het grijs, met *Gearchiveerd*.
+2. Klik **Downloaden** bij *Factuur installatie warmtepomp*.
+   ✅ Je browser downloadt `factuur-warmtepomp.pdf`.
+3. Open *Foto meterkast*. ✅ Je ziet een groen voorbeeld en de knop **Downloaden**.
+4. Open *Installaties* → *Warmtepomp*.
+   ✅ Onderaan staan de factuur en de handleiding.
+
+**B. Document opladen**
+
+1. Klik op *Ons huis* op **Document opladen**. Kies een PDF of een foto van je Mac. Laat de
+   titel leeg, kies soort *Attest of keuringsverslag* en kies *Alleen eigenaars*. Klik
+   **Opladen**.
+   ✅ Detailpagina "Het document is opgeladen.":
+   - de titel is de bestandsnaam zonder extensie;
+   - *Zichtbaar voor* toont *Alleen eigenaars*.
+2. Klik **Openen in nieuw tabblad** (PDF) of bekijk het voorbeeld (foto).
+   ✅ Het bestand opent in de browser.
+3. Klik **Bewerken**. Kies bij *Over installatie* de *Warmtepomp* en klik **Opslaan**.
+   ✅ Het document staat nu ook op de pagina van de *Warmtepomp*.
+4. Laad een HEIC-foto van je iPhone op (optioneel).
+   ✅ Dat lukt. Je ziet "Voor dit bestandstype is geen voorbeeld beschikbaar", maar
+   **Downloaden** werkt.
+
+**C. Archiveren en definitief verwijderen**
+
+1. Open je nieuwe document → **Document archiveren** → bevestig.
+   ✅ Grijze balk, geen **Bewerken**, wel **Herstellen** en **Downloaden**. Onderaan verschijnt
+   **Definitief verwijderen**.
+2. Klik **Definitief verwijderen** → bevestig.
+   ✅ Je komt terug op *Ons huis* met "Het document is definitief verwijderd." Het document
+   staat niet meer in de lijst.
+3. Controleer de database. De rij blijft, het bestand is weg:
+
+   ```bash
+   docker compose exec pgsql psql -U homeflow -d homeflow -c "select title, purged_at is not null as verwijderd from documents order by created_at desc limit 3;"
+   ```
+
+   ✅ Je document staat erbij met `verwijderd = t`.
+
+**D. Bewoner**
+
+1. Privévenster: meld aan als `familie@homeflow.test` (Fien) en open *Ons huis*.
+   ✅ Vier documenten, zonder *Aankoopakte* en zonder *Offerte onderhoudscontract*. Er is geen
+   knop **Document opladen**.
+2. Download *Handleiding warmtepomp*. ✅ Dat lukt.
+
+**E. Bedrijf met grant *Bewerken***
+
+1. Privévenster: meld aan als `eigenaar@homeflow.test` (Olivia, Demo Installaties). Open *Ons huis*.
+   ✅ Vijf documenten:
+   - wel *Offerte onderhoudscontract* (eigen upload van Demo Installaties);
+   - niet *Aankoopakte (fictief)*.
+2. Laad een document op. ✅ Dat lukt. Op de detailpagina staat "door Demo Installaties".
+3. Archiveer het. ✅ Dat lukt, maar er is geen **Definitief verwijderen**.
+
+**F. Audit log**
+
+```bash
+docker compose exec pgsql psql -U homeflow -d homeflow -c "select event, metadata from audit_logs where event like 'document.%' order by created_at desc limit 10;"
+```
+
+✅ Je ziet:
+- `document.uploaded`, `document.updated`, `document.downloaded`, `document.archived` en
+  `document.purged`;
+- in de metadata MIME-type, grootte en zichtbaarheid, maar geen titels of bestandsnamen.
+
+### 4. Negatieve tests
+
+Kopieer eerst als Henk de URL van *Aankoopakte (fictief)*. Ze eindigt op `/documents/<code>`.
+
+| # | Test | ✅ Verwacht |
+| - | ---- | ---------- |
+| 1 | Als Henk `~/Desktop/nep.pdf` opladen | "De inhoud van het bestand past niet bij de extensie .pdf." Er wordt niets bewaard |
+| 2 | Als Henk `~/Desktop/groot.pdf` opladen | Al bij het kiezen een waarschuwing; na **Opladen**: "Het bestand is te groot (maximaal 20 MB)." |
+| 3 | Als Henk een `.docx`, `.zip` of `.svg` opladen | "Alleen PDF, JPG, JPEG, PNG, WEBP, HEIC, HEIF zijn toegestaan." |
+| 4 | Als Fien de URL van *Aankoopakte* openen | 404 |
+| 5 | Als Fien de URL + `/download` openen | 404 |
+| 6 | Als Olivia de URL + `/download` openen | 404 |
+| 7 | Als `technicus@homeflow.test` de URL + `/download` openen | 404 |
+| 8 | Als `ander@homeflow.test` de URL + `/download` openen | 404 |
+| 9 | Afgemeld de URL + `/download` openen | Doorgestuurd naar aanmelden |
+| 10 | Als Fien op een gedeeld document de URL + `/edit` openen | 403 |
+| 11 | Vervang in de URL het id van *Ons huis* door dat van *Vakantiewoning* (als Henk) | 404: het document hoort niet bij die woning |
+| 12 | Henk archiveert *Ons huis*; open daarna een document | Downloaden lukt, maar er is geen **Document opladen**, **Bewerken** of **Archiveren**. Herstel *Ons huis* daarna |
+| 13 | Henk trekt de grant van *Demo Installaties* in; Olivia ververst *Offerte onderhoudscontract* | 404, ook voor de eigen upload |
+
+### 5. Opruimen
+
+```bash
+rm ~/Desktop/nep.pdf ~/Desktop/groot.pdf
+```
+
+```bash
+make demo
+```
+
+```bash
+make down
+```
