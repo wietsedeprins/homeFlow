@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers\Assets;
 
+use App\Domain\Access\PropertyAccess;
 use App\Domain\Assets\Actions\ArchiveAsset;
 use App\Domain\Assets\Actions\SaveAsset;
 use App\Domain\Assets\Enums\AssetStatus;
+use App\Domain\Documents\DocumentAccess;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Assets\AssetRequest;
 use App\Models\Asset;
 use App\Models\AssetCategory;
 use App\Models\AssetCategoryField;
+use App\Models\Document;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -45,9 +48,10 @@ class AssetController extends Controller
         return redirect()->route('properties.assets.show', [$property, $asset])->with('success', 'De installatie is toegevoegd.');
     }
 
-    public function show(Property $property, Asset $asset): Response
+    public function show(Request $request, Property $property, Asset $asset, DocumentAccess $documents, PropertyAccess $access): Response
     {
         Gate::authorize('view', $asset);
+        $user = $this->user($request);
 
         $asset->load('category.fields');
 
@@ -76,7 +80,15 @@ class AssetController extends Controller
                     ->filter(fn (array $field) => $field['value'] !== null)
                     ->all()),
             ],
+            'documents' => array_values($documents->visible($user, $property)
+                ->where('asset_id', $asset->id)
+                ->orderByRaw('archived_at is not null')
+                ->orderByDesc('created_at')
+                ->get()
+                ->map(fn (Document $document) => $document->toSummary())
+                ->all()),
             'can' => [
+                'createDocument' => $access->canEdit($user, $property) && ! $asset->isArchived(),
                 'update' => Gate::allows('update', $asset),
                 'archive' => Gate::allows('archive', $asset),
                 'restore' => Gate::allows('restore', $asset),

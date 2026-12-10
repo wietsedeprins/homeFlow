@@ -220,31 +220,29 @@ Inhoud komt uit `config/asset_categories.php` via `php artisan assets:sync-categ
 Afwijking van het oorspronkelijke ontwerp: geen `asset_attribute_values` (EAV) maar JSONB op
 `assets`, en (nog) geen `asset_organization_relations` (ADR 0008).
 
-### documents
+### documents *(Sprint 5, ADR 0004 en ADR 0009)*
 
 -   id UUID PK
--   storage_disk
--   storage_key unique
--   original_filename
--   mime_type
--   file_size
--   checksum
--   uploaded_by FK users
--   classification
--   timestamps
--   deleted_at nullable
+-   property_id FK properties (`restrictOnDelete`)
+-   asset_id nullable; samengestelde FK (asset_id, property_id) → assets (id, property_id), zodat
+    een document nooit aan een installatie van een andere woning hangt
+-   title, document_type (`invoice`, `quote`, `warranty`, `certificate`, `manual`, `photo`,
+    `plan`, `contract`, `other`; CHECK), document_date nullable
+-   visibility (`all`, `owners`; CHECK)
+-   disk, storage_key unique (`<property_id>/<willekeurige hex>`, nooit de bestandsnaam)
+-   original_filename (alleen metadata), mime_type (uit de inhoud gelezen), size_bytes (CHECK > 0),
+    checksum_sha256
+-   uploaded_by_user_id FK users nullable, uploaded_by_organization_id FK organizations nullable
+    (historiek; bepaalt ook "het bedrijf ziet zijn eigen uploads")
+-   timestamps, archived_at nullable
+-   purged_at, purged_by_user_id nullable: het bestand is gewist, de rij blijft voor de audit
+-   index (property_id, purged_at, archived_at), index asset_id
 
-### document_entity_links
+Afwijking van het oorspronkelijke ontwerp: geen polymorfe tabel `document_entity_links` maar
+expliciete foreign keys per gekoppeld object (ADR 0009). Werkorders en onderhoud krijgen later
+elk een eigen nullable FK met dezelfde samengestelde constraint.
 
--   id UUID PK
--   document_id FK
--   entity_type
--   entity_id UUID
--   created_at
-
-Use a controlled allowlist for entity types and ensure every download
-resolves the parent entity and authorizes it. Consider explicit link
-tables if polymorphic authorization becomes difficult.
+Voor deze FK kreeg `assets` een unieke index op (id, property_id).
 
 ### maintenance_plans
 

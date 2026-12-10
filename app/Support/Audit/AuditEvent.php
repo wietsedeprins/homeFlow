@@ -84,4 +84,16 @@ final class AuditEvent
     public const ASSET_ARCHIVED = 'asset.archived';
 
     public const ASSET_RESTORED = 'asset.restored';
+
+    public const DOCUMENT_UPLOADED = 'document.uploaded';
+
+    public const DOCUMENT_UPDATED = 'document.updated';
+
+    public const DOCUMENT_DOWNLOADED = 'document.downloaded';
+
+    public const DOCUMENT_ARCHIVED = 'document.archived';
+
+    public const DOCUMENT_RESTORED = 'document.restored';
+
+    public const DOCUMENT_PURGED = 'document.purged';
 }

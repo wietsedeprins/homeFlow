@@ -617,6 +617,9 @@ voordat de betrokken module live gaat:
 4.  Bewaartermijnen en verwijderingsbeleid.
 5.  Eigenaarschap en overdracht bij verkoop.
 6.  Documentlimieten en ondersteunde bestandstypes.
+    *Beslist voor de MVP (10/12/2026): PDF, JPG, PNG, WEBP en HEIC, maximaal 20 MB per bestand
+    (configureerbaar). Per document "iedereen met toegang" of "alleen eigenaars" (ADR 0009).
+    Een limiet op het totale volume per abonnement volgt met billing (Sprint 10).*
 7.  E-mailprovider en betalingsprovider.
 8.  Juridische rolverdeling voor persoonsgegevens.
 9.  Exacte scope van publieke QR-pagina.

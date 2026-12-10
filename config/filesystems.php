@@ -30,6 +30,18 @@ return [
 
     'disks' => [
 
+        // Private documents (ADR 0004). Never public, never served directly: every download goes
+        // through DocumentController after a policy check. Production: a private S3-compatible bucket,
+        // added with the deployment setup (ADR 0004).
+        'documents' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/documents'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

@@ -1,0 +1,67 @@
+<script setup lang="ts">
+import type { DocumentSummary } from '@/types';
+import { Link } from '@inertiajs/vue3';
+
+const props = defineProps<{
+    propertyId: string;
+    documents: DocumentSummary[];
+    emptyText: string;
+}>();
+
+const base = `/properties/${props.propertyId}/documents`;
+const date = new Intl.DateTimeFormat('nl-BE', { dateStyle: 'medium' });
+
+function fileSize(bytes: number): string {
+    if (bytes < 1024 * 1024) {
+        return `${Math.max(1, Math.round(bytes / 1024))} kB`;
+    }
+
+    return `${(bytes / (1024 * 1024)).toLocaleString('nl-BE', { maximumFractionDigits: 1 })} MB`;
+}
+
+function kind(document: DocumentSummary): string {
+    return document.mimeType === 'application/pdf' ? 'PDF' : 'Foto';
+}
+</script>
+
+<template>
+    <p v-if="documents.length === 0" class="text-sm text-slate-600">{{ emptyText }}</p>
+    <ul v-else class="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+        <li v-for="document in documents" :key="document.id" :class="{ 'bg-slate-50': document.isArchived }">
+            <div class="flex flex-col gap-2 p-4 sm:flex-row sm:items-center">
+                <Link :href="`${base}/${document.id}`" class="min-w-0 flex-1 hover:underline">
+                    <span class="block font-medium break-words" :class="{ 'text-slate-500': document.isArchived }">
+                        {{ document.title }}
+                    </span>
+                    <span class="block text-sm text-slate-600">
+                        {{
+                            [
+                                document.typeLabel,
+                                document.documentDate
+                                    ? date.format(new Date(`${document.documentDate}T12:00:00`))
+                                    : null,
+                                `${kind(document)}, ${fileSize(document.sizeBytes)}`,
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')
+                        }}
+                    </span>
+                </Link>
+                <span class="flex items-center gap-3 text-sm">
+                    <span v-if="document.isArchived" class="text-slate-500">Gearchiveerd</span>
+                    <span
+                        v-else-if="document.visibility === 'owners'"
+                        class="rounded bg-amber-100 px-1.5 py-0.5 text-amber-900"
+                        >Alleen eigenaars</span
+                    >
+                    <a
+                        :href="`${base}/${document.id}/download`"
+                        class="font-medium text-teal-800 underline"
+                        :aria-label="`${document.title} downloaden`"
+                        >Downloaden</a
+                    >
+                </span>
+            </div>
+        </li>
+    </ul>
+</template>
