@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Organizations\Enums\OrganizationPermission;
 use App\Domain\Organizations\Enums\OrganizationStatus;
 use App\Domain\Organizations\OrganizationContext;
 use App\Models\Organization;
@@ -70,6 +71,7 @@ class HandleInertiaRequests extends Middleware
                     'can' => [
                         'update' => $membership->role->canUpdateOrganization(),
                         'manageMembers' => $membership->role->canManageMembers(),
+                        'viewCustomers' => $membership->role->can(OrganizationPermission::ViewCustomers),
                     ],
                 ];
             },
