@@ -1,0 +1,46 @@
+# ADR 0005 -- Lokale ontwikkelomgeving en stackversies
+
+**Status:** Aanvaard · **Datum:** 10 december 2026 (Sprint 0)
+
+## Context
+
+Sprint 0 vraagt een reproduceerbare lokale omgeving met PostgreSQL en Redis via
+Docker Compose. ARCHITECTURE.md §19 punt 1 vraagt de definitieve Laravel/PHP-versies
+vast te leggen.
+
+## Opties
+
+1. Alles in containers (bv. Laravel Sail of eigen Dockerfile voor PHP/Node).
+2. PHP en Node op de host; PostgreSQL en Redis in Docker Compose.
+
+## Beslissing
+
+Optie 2 voor lokale ontwikkeling. De productie-image (Dockerfile, reverse proxy,
+worker, scheduler) wordt apart uitgewerkt vóór staging (Sprint 11 / DEPLOYMENT.md).
+
+Vastgelegde versies bij initialisatie:
+
+| Component          | Versie                  |
+| ------------------ | ----------------------- |
+| PHP                | `^8.3` (CI test 8.3 en 8.4) |
+| Laravel            | 13.x                    |
+| Inertia            | 3.x (server en `@inertiajs/vue3`) |
+| Vue                | 3.5                     |
+| TypeScript         | 6.x                     |
+| Tailwind CSS       | 4.x                     |
+| Vite               | 8.x                     |
+| Pest               | 4.x                     |
+| PostgreSQL         | 17                      |
+| Redis              | 7                       |
+| Node               | 22 LTS                  |
+
+Bewust **niet** gebruikt: de Laravel Vue starter kit. Die levert direct een volledige
+auth-UI met integer user-ID's, wat Sprint 1-beslissingen (UUID's, rollen,
+organisatiecontext) vooraf zou nemen.
+
+## Gevolgen
+
+- Ontwikkelaars hebben PHP 8.3+ met `pdo_pgsql` en `redis` en Node 22 lokaal nodig.
+- Lokale omgeving verschilt van productie (geen PHP-container); de productie-image
+  moet in staging gevalideerd worden.
+- Static analysis (Larastan) is nog niet toegevoegd; zie openstaande punten in README.
