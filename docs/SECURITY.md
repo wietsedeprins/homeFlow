@@ -56,6 +56,26 @@ van eigenaars en bewoners. Technici krijgen geen toegang via grants. Kindrecords
 leden, uitnodigingen, grants) gebruiken scoped route bindings. Mails met tokens worden
 versleuteld op de queue gezet en noemen het adres van de woning niet.
 
+**Stand Sprint 3 (ADR 0007):**
+
+- Klanten zijn tenantdata.
+  - Elke query filtert op de organisatie uit de context.
+  - `CustomerPolicy` geeft 404 voor klanten van een andere organisatie.
+  - `organization_id` wordt nooit uit de input gelezen.
+  - De Form Request autoriseert vóór de validatie, zodat er geen 422-lek is.
+- Klant-woningkoppelingen:
+  - kunnen alleen naar woningen die de organisatie nu ziet, met dezelfde foutmelding voor een
+    onbekende en een niet-toegankelijke woning;
+  - geven geen toegang;
+  - worden alleen getoond zolang de toegang bestaat.
+- Gearchiveerde woningen zijn alleen-lezen en onzichtbaar voor organisaties, behalve voor de
+  steward van een woning zonder eigenaar.
+- Een door een bedrijf geregistreerde woning heeft geen eigenaar. Het bedrijf mag alleen de
+  eerste eigenaar uitnodigen en archiveren, en verliest die extra rechten zodra een eigenaar
+  aanvaardt.
+- Zoektermen worden als literal behandeld (LIKE-wildcards ge-escaped) en via bindings
+  doorgegeven.
+
 ## 5. Documentbeveiliging
 
 -   Private bucket.
@@ -93,6 +113,9 @@ logout, registratie, e-mailverificatie, password reset/wijziging, e-mailwijzigin
 organisatie aangemaakt/gewijzigd, uitnodiging aangemaakt/ingetrokken/aanvaard, rolwijziging,
 lid verwijderd en lid vertrokken. Bij een mislukte login wordt alleen het (genormaliseerde)
 e-mailadres gelogd, nooit het wachtwoord. Bewaartermijn: nog te bepalen (open punt).
+
+**Sprint 2 en 3:** woning-, grant-, klant- en archiefevents. Bij wijzigingen worden alleen de
+namen van de gewijzigde velden gelogd, nooit adressen of klantgegevens.
 
 ## 8. GDPR-werkstromen
 
