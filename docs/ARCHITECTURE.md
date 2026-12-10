@@ -229,8 +229,8 @@ verplicht, met een afzonderlijk implementatieticket voor RLS.
 -   `asset_categories`
 -   `asset_category_fields`
 -   `assets`
--   `asset_attribute_values`
--   `asset_organization_relations`
+-   ~~`asset_attribute_values`~~ → JSONB `assets.field_values` (ADR 0008)
+-   `asset_organization_relations` (later, ADR 0008)
 -   `asset_qr_tokens`
 
 #### Documents

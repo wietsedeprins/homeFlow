@@ -184,40 +184,41 @@ Indexen: (organization_id, status, display_name) en (organization_id, lower(emai
 
 Een koppeling is administratie van de organisatie en geeft **geen** toegang (ADR 0007).
 
-### assets
+### assets *(Sprint 4, ADR 0008)*
 
 -   id UUID PK
--   property_id FK
--   asset_category_id FK
--   name
--   brand nullable
--   model nullable
--   serial_number nullable
--   installation_date nullable
--   warranty_until nullable
--   status
--   created_by FK
+-   property_id FK properties (`restrictOnDelete`)
+-   asset_category_id FK asset_categories (`restrictOnDelete`)
+-   name, description (text) nullable
+-   brand, model, serial_number (max 100) nullable
+-   installation_date, warranty_until nullable (CHECK garantie ≥ installatie)
+-   status (`in_use`, `out_of_service`; CHECK)
+-   field_values JSONB object (CHECK `jsonb_typeof = 'object'`), sleutel = field_key
+-   created_by_user_id FK users nullable, created_by_organization_id FK organizations nullable
+    (historiek, geen toegang)
+-   timestamps, archived_at nullable (los van status)
+-   index (property_id, archived_at)
+
+### asset_categories *(Sprint 4)*
+
+-   id UUID PK
+-   slug unique, name, description nullable, sort_order
+-   is_active (gedeactiveerd als de categorie uit de config verdwijnt)
 -   timestamps
--   archived_at nullable
 
-### asset_categories
+Inhoud komt uit `config/asset_categories.php` via `php artisan assets:sync-categories`.
 
--   id UUID PK
--   name
--   slug unique
--   description nullable
--   is_active
-
-### asset_category_fields
+### asset_category_fields *(Sprint 4)*
 
 -   id UUID PK
--   asset_category_id FK
--   field_key
--   label
--   field_type
--   is_required
--   validation_rules JSONB nullable
--   sort_order
+-   asset_category_id FK (`cascadeOnDelete`)
+-   field_key (CHECK `^[a-z][a-z0-9_]*$`), unique per categorie
+-   label, field_type (`text`, `integer`, `decimal`, `select`, `boolean`, `date`; CHECK), unit nullable
+-   options JSONB nullable (keuzelijst), min_value / max_value nullable, is_required, sort_order
+-   timestamps
+
+Afwijking van het oorspronkelijke ontwerp: geen `asset_attribute_values` (EAV) maar JSONB op
+`assets`, en (nog) geen `asset_organization_relations` (ADR 0008).
 
 ### documents
 
