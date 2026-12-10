@@ -40,6 +40,9 @@ const activeClass = 'bg-slate-100 text-slate-900';
                     <Link href="/dashboard" :class="[navLinkClass, page.url === '/dashboard' && activeClass]">
                         Dashboard
                     </Link>
+                    <Link href="/properties" :class="[navLinkClass, page.url.startsWith('/properties') && activeClass]">
+                        Woningen
+                    </Link>
                     <template v-if="current">
                         <Link
                             href="/organization/members"

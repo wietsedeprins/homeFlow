@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 class SecurityHeaders
 {
     /** Routes whose URL contains a secret token: never leak it through the Referer header. */
-    private const TOKEN_ROUTES = ['password.reset', 'invitations.show'];
+    private const TOKEN_ROUTES = ['password.reset', 'invitations.show', 'property-invitations.show', 'access-invitations.show'];
 
     /**
      * @param  Closure(Request): Response  $next

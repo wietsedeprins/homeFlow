@@ -609,7 +609,11 @@ voordat de betrokken module live gaat:
 
 1.  Definitieve abonnementslimieten en proefperiode.
 2.  Of de woning één of meerdere primaire eigenaars kan hebben.
+    *Beslist voor de MVP (10/12/2026): meerdere eigenaars met gelijke rechten, altijd minstens
+    één (ADR 0003).*
 3.  Exacte rechtenmatrix voor bewoners en mede-eigenaars.
+    *Beslist voor de MVP (10/12/2026): mede-eigenaars = eigenaars; gezinsleden, bewoners en
+    huurders alleen lezen. Bedrijven krijgen Bekijken of Bewerken (docs/PERMISSIONS.md).*
 4.  Bewaartermijnen en verwijderingsbeleid.
 5.  Eigenaarschap en overdracht bij verkoop.
 6.  Documentlimieten en ondersteunde bestandstypes.

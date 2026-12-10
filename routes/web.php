@@ -8,6 +8,11 @@ use App\Http\Controllers\Organizations\MemberController;
 use App\Http\Controllers\Organizations\OrganizationController;
 use App\Http\Controllers\Organizations\SwitchOrganizationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Properties\AcceptAccessGrantController;
+use App\Http\Controllers\Properties\AcceptPropertyInvitationController;
+use App\Http\Controllers\Properties\AccessGrantController;
+use App\Http\Controllers\Properties\PropertyController;
+use App\Http\Controllers\Properties\PropertyPeopleController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -25,6 +30,38 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('/organizations/{organization}/switch', SwitchOrganizationController::class)
         ->whereUuid('organization')
         ->name('organizations.switch');
+
+    // Properties. Access is decided per property by PropertyPolicy (owners, members and
+    // organizations with an active grant); child records use scoped bindings (404 otherwise).
+    Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
+    Route::get('/properties/create', [PropertyController::class, 'create'])->name('properties.create');
+    Route::post('/properties', [PropertyController::class, 'store'])->name('properties.store');
+
+    Route::prefix('/properties/{property}')->whereUuid('property')->name('properties.')->scopeBindings()->group(function () {
+        Route::get('/', [PropertyController::class, 'show'])->name('show');
+        Route::put('/', [PropertyController::class, 'update'])->name('update');
+        Route::post('/leave', [PropertyPeopleController::class, 'leave'])->name('leave');
+
+        Route::post('/invitations', [PropertyPeopleController::class, 'invite'])
+            ->middleware('throttle:invitations')
+            ->name('invitations.store');
+        Route::delete('/invitations/{invitation}', [PropertyPeopleController::class, 'revokeInvitation'])
+            ->whereUuid('invitation')
+            ->name('invitations.destroy');
+        Route::delete('/owners/{ownership}', [PropertyPeopleController::class, 'removeOwner'])
+            ->whereUuid('ownership')
+            ->name('owners.destroy');
+        Route::delete('/members/{membership}', [PropertyPeopleController::class, 'removeMember'])
+            ->whereUuid('membership')
+            ->name('members.destroy');
+
+        Route::post('/access-grants', [AccessGrantController::class, 'store'])
+            ->middleware('throttle:invitations')
+            ->name('access-grants.store');
+        Route::delete('/access-grants/{accessGrant}', [AccessGrantController::class, 'destroy'])
+            ->whereUuid('accessGrant')
+            ->name('access-grants.destroy');
+    });
 
     // Everything below works on the current organization from the session and re-checks the
     // user's membership on every request.
@@ -56,4 +93,20 @@ Route::middleware('throttle:invitation-token')->group(function () {
         ->where('token', '[A-Za-z0-9]{64}')
         ->middleware(['auth', 'verified'])
         ->name('invitations.accept');
+
+    Route::get('/property-invitations/{token}', [AcceptPropertyInvitationController::class, 'show'])
+        ->where('token', '[A-Za-z0-9]{64}')
+        ->name('property-invitations.show');
+    Route::post('/property-invitations/{token}/accept', [AcceptPropertyInvitationController::class, 'store'])
+        ->where('token', '[A-Za-z0-9]{64}')
+        ->middleware(['auth', 'verified'])
+        ->name('property-invitations.accept');
+
+    Route::get('/access-invitations/{token}', [AcceptAccessGrantController::class, 'show'])
+        ->where('token', '[A-Za-z0-9]{64}')
+        ->name('access-invitations.show');
+    Route::post('/access-invitations/{token}/accept', [AcceptAccessGrantController::class, 'store'])
+        ->where('token', '[A-Za-z0-9]{64}')
+        ->middleware(['auth', 'verified'])
+        ->name('access-invitations.accept');
 });

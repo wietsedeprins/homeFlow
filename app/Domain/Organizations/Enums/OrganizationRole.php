@@ -3,8 +3,8 @@
 namespace App\Domain\Organizations\Enums;
 
 /**
- * Basic organization roles (PRD §3.1). The full permission model follows in Sprint 2;
- * until then, every capability check goes through the methods below.
+ * Organization roles (PRD §3.1). Every capability check goes through permissions();
+ * see docs/PERMISSIONS.md for the matrix.
  */
 enum OrganizationRole: string
 {
@@ -25,15 +25,47 @@ enum OrganizationRole: string
         };
     }
 
+    /**
+     * Technicians get property access only through assigned work orders (Sprint 8), never
+     * through an organization-wide grant.
+     *
+     * @return list<OrganizationPermission>
+     */
+    public function permissions(): array
+    {
+        return match ($this) {
+            self::Owner, self::Admin => [
+                OrganizationPermission::UpdateOrganization,
+                OrganizationPermission::ManageMembers,
+                OrganizationPermission::AcceptPropertyAccess,
+                OrganizationPermission::ViewSharedProperties,
+                OrganizationPermission::EditSharedProperties,
+            ],
+            self::Manager => [
+                OrganizationPermission::ViewSharedProperties,
+                OrganizationPermission::EditSharedProperties,
+            ],
+            self::Viewer => [
+                OrganizationPermission::ViewSharedProperties,
+            ],
+            self::Technician => [],
+        };
+    }
+
+    public function can(OrganizationPermission $permission): bool
+    {
+        return in_array($permission, $this->permissions(), true);
+    }
+
     /** Owners and admins manage members and invitations (product decision, Sprint 1). */
     public function canManageMembers(): bool
     {
-        return in_array($this, [self::Owner, self::Admin], true);
+        return $this->can(OrganizationPermission::ManageMembers);
     }
 
     public function canUpdateOrganization(): bool
     {
-        return in_array($this, [self::Owner, self::Admin], true);
+        return $this->can(OrganizationPermission::UpdateOrganization);
     }
 
     /**

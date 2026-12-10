@@ -83,48 +83,78 @@ bewaard (`status = removed`) en wordt bij een nieuwe uitnodiging gereactiveerd.
 -   created_at (append-only: geen updated_at)
 -   indexen op event, created_at, (organization_id, created_at) en (subject_type, subject_id)
 
-### properties
+### properties *(Sprint 2: minimale versie)*
 
 -   id UUID PK
 -   name
--   property_type
--   status
--   street, house_number, unit
--   postal_code, city, country_code
--   construction_year nullable
--   living_area_m2 nullable
--   created_by FK users
+-   street, house_number (max 20), unit nullable (bus)
+-   postal_code, city, country_code (char 2, standaard `BE`)
+-   status (`active`, `archived`; CHECK)
+-   created_by_user_id FK users nullable (`nullOnDelete`)
 -   timestamps
 -   archived_at nullable
 
-### property_ownerships
+Nog toe te voegen in Sprint 3: property_type, construction_year, living_area_m2,
+adresvalidatie en de archiveerflow. Een woning heeft **geen** organization_id: toegang loopt
+uitsluitend via de drie relaties hieronder (ADR 0003).
+
+### property_ownerships *(Sprint 2)*
 
 -   id UUID PK
--   property_id FK
--   user_id FK
--   ownership_type
+-   property_id FK (restrict), user_id FK (restrict)
 -   valid_from
--   valid_until nullable
--   is_primary boolean
+-   valid_until nullable -- gezet bij beëindigen; de rij blijft als historiek
+-   ended_by_user_id FK users nullable
 -   timestamps
+-   partial unique index op (property_id, user_id) waar valid_until null is
 
-### property_access_grants
+Alle eigenaars hebben gelijke rechten (productbeslissing Sprint 2), daarom geen `is_primary`
+of `ownership_type`. HomeFlow registreert opgegeven relaties en verifieert geen eigendomsakte.
+
+### property_memberships *(Sprint 2)*
 
 -   id UUID PK
--   property_id FK
--   grantee_user_id nullable FK
--   grantee_organization_id nullable FK
--   granted_by_user_id FK
--   scope_type
--   permissions JSONB or normalized child table
--   starts_at
--   expires_at nullable
--   accepted_at nullable
--   revoked_at nullable
+-   property_id FK (restrict), user_id FK (restrict)
+-   role (`family`, `resident`, `tenant`; CHECK) -- alleen-lezen-toegang
+-   status (`active`, `removed`; CHECK)
+-   invited_by_user_id, removed_by_user_id FK users nullable
+-   accepted_at, removed_at nullable
 -   timestamps
+-   unique(property_id, user_id); een verwijderd lid wordt bij een nieuwe uitnodiging
+    gereactiveerd
 
-Constraint: exactly one of grantee_user_id and grantee_organization_id
-must be set.
+### property_invitations *(Sprint 2)*
+
+Uitnodigingen voor personen (mede-eigenaar of lid). Zelfde opbouw als
+organization_invitations:
+
+-   id UUID PK, property_id FK (restrict)
+-   email (lowercase), role (`owner`, `family`, `resident`, `tenant`; CHECK)
+-   token_hash char(64) unique -- alleen de SHA-256-hash
+-   invited_by_user_id, accepted_by_user_id FK users nullable
+-   expires_at, accepted_at, revoked_at
+-   timestamps
+-   partial unique index op (property_id, lower(email)) waar open
+
+### property_access_grants *(Sprint 2)*
+
+-   id UUID PK
+-   property_id FK (restrict)
+-   grantee_organization_id FK organizations nullable (restrict) -- gezet bij aanvaarding
+-   invited_email -- contactpersoon die de uitnodiging kreeg
+-   token_hash char(64) unique, invitation_expires_at
+-   granted_by_user_id, accepted_by_user_id, revoked_by_user_id FK users nullable
+-   scope_type (`property`; CHECK) -- installaties en documenten volgen in Sprint 4/5
+-   permission (`view`, `edit`; CHECK)
+-   expires_at nullable -- einde van de toegang (einde van de gekozen dag, Belgische tijd)
+-   accepted_at, revoked_at nullable
+-   timestamps
+-   CHECK: `accepted_at IS NULL OR grantee_organization_id IS NOT NULL`
+-   partial unique index op (property_id, grantee_organization_id) waar revoked_at null is
+
+Afwijking van het oorspronkelijke ontwerp: geen `grantee_user_id`. Toegang voor personen loopt
+via ownerships en memberships; grants zijn alleen voor organisaties (ADR 0003). Een grant is
+actief als hij aanvaard is, niet ingetrokken en `expires_at` leeg of in de toekomst ligt.
 
 ### customers
 
