@@ -11,24 +11,22 @@ PostgreSQL 17 · Redis 7 · Pest 4. Zie [ADR 0005](docs/ADR/0005-local-developme
 
 ## Snel starten
 
-Vereist: PHP 8.3+ (`pdo_pgsql`, `redis`), Composer, Node 22, Docker Compose.
+Vereist: alleen Docker (Docker Desktop of OrbStack op macOS) en `make`.
 
 ```bash
-cp .env.example .env
-docker compose up -d
-composer run setup
-composer run dev
+make setup
 ```
 
 Open <http://localhost:8000>. Readiness check: <http://localhost:8000/health>.
+`make help` toont alle commando's.
 
-Volledige instructies: [docs/RUNBOOK/LOCAL_SETUP.md](docs/RUNBOOK/LOCAL_SETUP.md).
+- Installatie en dagelijks gebruik: [docs/RUNBOOK/LOCAL_SETUP.md](docs/RUNBOOK/LOCAL_SETUP.md)
+- Handmatig testen per sprint: [docs/RUNBOOK/SPRINT_TESTING.md](docs/RUNBOOK/SPRINT_TESTING.md)
 
 ## Controles
 
 ```bash
-composer run lint && php artisan test
-npm run typecheck && npm run lint && npm run format:check && npm run build
+make check
 ```
 
 CI (`.github/workflows/ci.yml`) draait dezelfde controles op elke pull request en

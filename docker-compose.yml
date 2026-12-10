@@ -1,8 +1,50 @@
-# HomeFlow local development services.
-# PHP and Node run on the host; PostgreSQL and Redis run here.
-# Ports are bound to 127.0.0.1 only. Credentials are for local development only.
+# HomeFlow local development environment. Everything runs in Docker; the host only needs Docker.
+# See docs/RUNBOOK/LOCAL_SETUP.md. Ports are bound to 127.0.0.1 only.
+# Credentials here are for local development only.
+
+x-app: &app
+    build:
+        context: docker/app
+        args:
+            UID: ${HOST_UID:-1000}
+            GID: ${HOST_GID:-1000}
+    image: homeflow-app:dev
+    volumes:
+        - .:/var/www/html
+    environment:
+        # Inside Docker the services are reached by name, not via 127.0.0.1 (overrides .env).
+        DB_HOST: pgsql
+        DB_PORT: 5432
+        REDIS_HOST: redis
+        REDIS_PORT: 6379
+    depends_on:
+        pgsql:
+            condition: service_healthy
+        redis:
+            condition: service_healthy
 
 services:
+    app:
+        <<: *app
+        command: php artisan serve --host=0.0.0.0 --port=8000
+        ports:
+            - '127.0.0.1:${APP_PORT:-8000}:8000'
+
+    queue:
+        <<: *app
+        command: php artisan queue:work --tries=3 --timeout=90
+        restart: unless-stopped
+
+    # Optional: Vite dev server with hot reload. Start with `make dev`.
+    vite:
+        <<: *app
+        profiles: ['dev']
+        command: npm run dev
+        ports:
+            - '127.0.0.1:${VITE_PORT:-5173}:5173'
+        environment:
+            VITE_DEV_SERVER_IN_DOCKER: 'true'
+
     pgsql:
         image: postgres:17-alpine
         restart: unless-stopped
