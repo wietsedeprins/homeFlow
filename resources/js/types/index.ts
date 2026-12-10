@@ -73,3 +73,15 @@ export interface DocumentSummary {
     isArchived: boolean;
     uploadedAt: string;
 }
+
+/** A maintenance task in lists and on its page. */
+export interface MaintenanceTaskSummary {
+    id: string;
+    title: string;
+    dueOn: string;
+    status: 'planned' | 'completed' | 'cancelled';
+    statusLabel: string;
+    isOverdue: boolean;
+    completedOn: string | null;
+    frequency: string;
+}

@@ -1106,3 +1106,167 @@ make demo
 ```bash
 make down
 ```
+
+## Sprint 7 -- Onderhoud
+
+**Doel:** controleren dat een onderhoudsplan correct een taak aanmaakt, dat de volgende datum
+klopt, dat een herhaalde schedulerrun geen dubbele taken of mails geeft, en dat er geen
+wettelijke claims in de app staan (ADR 0011).
+
+### 1. Voorbereiden
+
+```bash
+cd homeFlow
+```
+
+```bash
+git checkout main
+```
+
+```bash
+git pull
+```
+
+`make setup` voert de nieuwe migration uit en start de nieuwe container `scheduler`:
+
+```bash
+make setup
+```
+
+Demodata laden. Dit **leegt de lokale database**:
+
+```bash
+make demo
+```
+
+Nieuw in de demodata, op *Ons huis*:
+- *Jaarlijks nazicht warmtepomp*, elk jaar, gepland binnen 10 dagen, met één afgeronde beurt van
+  vorig jaar;
+- *Dakgoten reinigen*, elke 6 maanden, 9 dagen te laat.
+
+Controleer dat de scheduler draait:
+
+```bash
+docker compose ps scheduler
+```
+
+✅ Status `running`.
+
+```bash
+docker compose exec app php artisan schedule:list
+```
+
+✅ Je ziet `maintenance:run`, dagelijks om 07:00.
+
+### 2. Automatische controles
+
+```bash
+make check
+```
+
+✅ Verwacht: alles groen, Pest meldt `301 passed`.
+
+### 3. Handmatige tests in de browser
+
+**A. Herinneringen (Mailpit)**
+
+1. Start de run met de hand. Je hoeft niet tot 07:00 te wachten:
+
+   ```bash
+   docker compose exec app php artisan maintenance:run
+   ```
+
+   ✅ "0 taken aangemaakt, 1 herinneringen en 1 opvolgingen verstuurd."
+2. Open Mailpit op <http://localhost:8025>.
+   ✅ Henk krijgt twee mails:
+   - "Onderhoud gepland: Jaarlijks nazicht warmtepomp";
+   - "Onderhoud te laat: Dakgoten reinigen".
+
+   ✅ De mails bevatten de naam van de woning en een knop naar de taak, maar geen adres en geen
+   tekst over wettelijke verplichtingen.
+3. Start de run nog eens. ✅ "0 taken aangemaakt, 0 herinneringen en 0 opvolgingen verstuurd."
+   Mailpit krijgt geen nieuwe mails.
+
+**B. Onderhoud plannen**
+
+1. Meld aan als `home@homeflow.test` (Henk) en open *Ons huis*.
+   ✅ Sectie **Onderhoud**:
+   - *Dakgoten reinigen* met het rode label "Te laat";
+   - *Jaarlijks nazicht warmtepomp* met "Gepland op …".
+2. Klik **Onderhoud plannen**.
+   ✅ Het formulier zegt dat HomeFlow geen wettelijke frequenties invult.
+3. Vul in:
+   - titel *Schoorsteen vegen*;
+   - herhaling *Jaar*, aantal *1*;
+   - een datum over een maand.
+
+   Klik **Onderhoud plannen**.
+   ✅ "Het onderhoudsplan is aangemaakt." en onder **Taken** staat één geplande taak.
+4. Open *Ons huis* → *Warmtepomp*.
+   ✅ De installatiepagina toont het onderhoud van de warmtepomp, met de knop **Onderhoud plannen**.
+
+**C. Afronden en volgende datum**
+
+1. Open de taak *Schoorsteen vegen*. Vul bij **Als uitgevoerd markeren** de datum van vandaag in
+   en een notitie. Klik **Uitgevoerd**.
+   ✅ "Het onderhoud is als uitgevoerd gemarkeerd."
+2. Open het plan.
+   ✅ Onder **Taken** staan de uitgevoerde taak en een nieuwe geplande taak, **één jaar na
+   vandaag**. De nieuwe datum telt dus vanaf de uitvoering, niet vanaf de oude datum.
+3. Open de nieuwe taak en klik **Document toevoegen**. Laad een PDF op.
+   ✅ Het document verschijnt bij de taak, en op de documentpagina staat "Onderhoud".
+4. Open de taak *Dakgoten reinigen* en klik **Annuleren** → bevestig.
+   ✅ "De taak is geannuleerd." De volgende taak ligt 6 maanden na de **geplande** datum.
+5. Maak een eenmalig plan (herhaling *Eenmalig*) en rond de taak af.
+   ✅ Het plan is afgelopen: er is geen nieuwe taak en **Bewerken** verschijnt niet meer.
+6. Open *Schoorsteen vegen* en klik **Plan stopzetten** → bevestig.
+   ✅ "Het onderhoudsplan is stopgezet. De historiek blijft bewaard." De geplande taak is
+   geannuleerd.
+
+**D. Bedrijf met grant *Bewerken***
+
+1. Meld aan als `eigenaar@homeflow.test` (Olivia) en open *Ons huis*.
+   ✅ Olivia ziet **Onderhoud plannen** en kan een taak afronden.
+
+**E. Bewoner op gsm**
+
+1. Open in Safari de ontwikkelaarsmodus (of verklein het venster tot gsm-breedte). Meld aan als
+   `familie@homeflow.test` (Fien) en open *Ons huis* → *Jaarlijks nazicht warmtepomp*.
+   ✅ Fien ziet de taak, maar er is geen formulier om af te ronden en geen knop
+   **Onderhoud plannen**. Je kan niet horizontaal scrollen.
+
+**F. Audit log**
+
+```bash
+docker compose exec pgsql psql -U homeflow -d homeflow -c "select event, metadata from audit_logs where event like 'maintenance_%' order by created_at desc limit 8;"
+```
+
+✅ Je ziet events voor aanmaken, afronden, annuleren en stopzetten. Er staan nergens titels of
+notities in.
+
+### 4. Negatieve tests
+
+Bewaar eerst de URL van een geplande taak (bv. *Jaarlijks nazicht warmtepomp*).
+
+| # | Test | ✅ Verwacht |
+| - | ---- | ---------- |
+| 1 | Plan met aantal *0* of *121* | Foutmelding bij het aantal |
+| 2 | Plan met herhaling *Maanden* zonder aantal | Foutmelding bij het aantal |
+| 3 | Een taak afronden met een datum in de toekomst | Foutmelding bij de datum |
+| 4 | Twee tabbladen met dezelfde taak: rond in beide af | Het tweede geeft 403. Er is maar één nieuwe taak |
+| 5 | Als `ander@homeflow.test` de taak-URL openen | 404 |
+| 6 | Als `technicus@homeflow.test` de taak-URL openen | 404 |
+| 7 | Als Fien de taak-URL + `/complete` posten (bv. met de browserconsole) | 403 |
+| 8 | Henk trekt de grant van *Demo Installaties* in; Olivia ververst de taak | 404 |
+| 9 | Henk archiveert *Ons huis* | Onderhoud is alleen nog te bekijken; plannen en afronden geven 403. `maintenance:run` stuurt geen mails meer voor deze woning |
+| 10 | Vervang in de taak-URL de woning-id door die van een andere woning van Henk | 404 |
+
+### 5. Opruimen
+
+```bash
+make demo
+```
+
+```bash
+make down
+```

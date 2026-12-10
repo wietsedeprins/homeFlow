@@ -10,6 +10,7 @@ const props = defineProps<{
         originalFilename: string;
         uploadedBy: string;
         asset: { id: string; name: string; isArchived: boolean } | null;
+        maintenanceTask: { id: string; title: string } | null;
         archivedAt: string | null;
     };
     can: { update: boolean; archive: boolean; restore: boolean; purge: boolean };
@@ -92,6 +93,16 @@ function purge(): void {
                         >
                         <template v-else>Hele woning</template>
                     </dd>
+                    <template v-if="document.maintenanceTask">
+                        <dt class="text-slate-600">Onderhoud</dt>
+                        <dd>
+                            <Link
+                                :href="`/properties/${property.id}/maintenance-tasks/${document.maintenanceTask.id}`"
+                                class="underline"
+                                >{{ document.maintenanceTask.title }}</Link
+                            >
+                        </dd>
+                    </template>
                     <dt class="text-slate-600">Zichtbaar voor</dt>
                     <dd>{{ document.visibilityLabel }}</dd>
                     <dt class="text-slate-600">Bestand</dt>

@@ -575,6 +575,11 @@ Retentie- en verwijderingstaken volgens beleid.
 Jobs moeten idempotent zijn en fouten kunnen retryen zonder dubbele
 interventies, betalingen of notificaties te veroorzaken.
 
+*Stand Sprint 7 (ADR 0011):* `maintenance:run` draait dagelijks om 07:00 (Europe/Brussels), met
+`withoutOverlapping` en `onOneServer`. Een partiële unieke index voorkomt dubbele open taken en
+herinneringen worden geclaimd vóór verzending. Lokaal draait de container `scheduler`
+(`schedule:work`).
+
 ------------------------------------------------------------------------
 
 ## 13. Betalingen en abonnementen

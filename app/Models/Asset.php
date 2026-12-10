@@ -108,6 +108,12 @@ class Asset extends Model
         return $this->hasOne(AssetQrCode::class)->whereNull('revoked_at');
     }
 
+    /** @return HasMany<MaintenancePlan, $this> */
+    public function maintenancePlans(): HasMany
+    {
+        return $this->hasMany(MaintenancePlan::class);
+    }
+
     /** @return HasMany<Document, $this> */
     public function documents(): HasMany
     {

@@ -17,6 +17,7 @@ use App\Domain\Properties\Actions\UpdateProperty;
 use App\Domain\Properties\Enums\PropertyRole;
 use App\Domain\Properties\Enums\PropertyType;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Maintenance\MaintenanceController;
 use App\Http\Requests\Properties\PropertyDetailsRequest;
 use App\Http\Requests\Properties\StorePropertyRequest;
 use App\Models\Asset;
@@ -202,6 +203,7 @@ class PropertyController extends Controller
                 'restore' => $this->access->canRestore($user, $property),
                 'createAsset' => $this->access->canEdit($user, $property),
                 'createDocument' => $this->access->canEdit($user, $property),
+                'createMaintenancePlan' => $this->access->canEdit($user, $property),
             ],
             'sharedVia' => $grant === null ? null : [
                 'organizationName' => $this->context->organization()?->name,
@@ -246,6 +248,8 @@ class PropertyController extends Controller
             ->get()
             ->map(fn (Document $document) => $document->toSummary())
             ->all());
+
+        $props['maintenanceTasks'] = MaintenanceController::openTasks($property);
 
         return Inertia::render('Properties/Show', $props);
     }

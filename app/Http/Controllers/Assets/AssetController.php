@@ -8,6 +8,7 @@ use App\Domain\Assets\Actions\SaveAsset;
 use App\Domain\Assets\Enums\AssetStatus;
 use App\Domain\Documents\DocumentAccess;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Maintenance\MaintenanceController;
 use App\Http\Controllers\QrCodes\AssetQrCodeController;
 use App\Http\Requests\Assets\AssetRequest;
 use App\Models\Asset;
@@ -90,7 +91,9 @@ class AssetController extends Controller
                 ->all()),
             // The QR code (and its token) only for whoever may manage it.
             'qrCode' => Gate::allows('manageQrCode', $asset) ? AssetQrCodeController::summary($asset) : null,
+            'maintenanceTasks' => MaintenanceController::openTasks($property, $asset),
             'can' => [
+                'createMaintenancePlan' => $access->canEdit($user, $property) && ! $asset->isArchived(),
                 'manageQrCode' => Gate::allows('manageQrCode', $asset),
                 'issueQrCode' => Gate::allows('issueQrCode', $asset),
                 'createDocument' => $access->canEdit($user, $property) && ! $asset->isArchived(),

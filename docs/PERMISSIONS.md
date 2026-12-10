@@ -1,6 +1,6 @@
 # HomeFlow -- Rollen en permissies
 
-**Versie:** Sprint 6 · **Datum:** 10 december 2026
+**Versie:** Sprint 7 · **Datum:** 10 december 2026
 
 Dit document beschrijft wat elke rol mag. De bron van waarheid in code is
 `OrganizationRole::permissions()` (rollen → `OrganizationPermission`),
@@ -73,6 +73,10 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 | Document definitief verwijderen         |   ✅¹⁰   |           ❌ (403)            |        ❌ (403)        |    ❌ (404)   |
 | QR-code zien, afdrukken, intrekken¹¹    |    ✅    |      ❌ (403, niet getoond)   | alleen bij *Bewerken*  |    ❌ (404)   |
 | QR-code aanmaken of vernieuwen¹¹        |    ✅    |           ❌ (403)            | alleen bij *Bewerken*  |    ❌ (404)   |
+| Onderhoud bekijken (plannen, taken)¹³   |    ✅    |              ✅               |           ✅           |    ❌ (404)   |
+| Onderhoud plannen, wijzigen, stopzetten¹³ |  ✅    |           ❌ (403)            | alleen bij *Bewerken*  |    ❌ (404)   |
+| Onderhoudstaak afronden of annuleren¹³  |    ✅    |           ❌ (403)            | alleen bij *Bewerken*  |    ❌ (404)   |
+| Onderhoudsherinnering per mail ontvangen |   ✅    |              ❌               |           ❌           |       ❌      |
 | Publieke QR-pagina (zonder aanmelden)   |    ✅    |              ✅               |           ✅           |  ✅ (minimaal)¹² |
 
 ¹ Plus de organisatierol uit §2, en alleen in de context van die organisatie.
@@ -93,6 +97,8 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
   installatie; intrekken wel (ADR 0010).
 ¹² Toont alleen dat het een HomeFlow-installatie is en de categorie. Openen vraagt aanmelden en
   toegang tot de woning.
+¹³ Niet bij een gearchiveerde woning. Een afgerond, geannuleerd of stopgezet onderdeel kan niet
+  meer gewijzigd worden (403). Technici krijgen pas toegang via werkorders (ADR 0011).
 
 ## 4. Vaste regels
 
@@ -111,6 +117,7 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 - Een QR-code geeft nooit toegang: wie scant, moet zich aanmelden en de woning mogen zien.
 - Een document geeft nooit eigen toegang: de woning beslist, de zichtbaarheid van het document
   kan alleen verder beperken (ADR 0009).
+- Een onderhoudsplan of -taak geeft nooit eigen toegang: rechten volgen altijd de woning.
 
 ## 5. Nog niet geïmplementeerd
 

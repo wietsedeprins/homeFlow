@@ -5,6 +5,7 @@ use App\Http\Controllers\Customers\CustomerController;
 use App\Http\Controllers\Customers\CustomerPropertyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Documents\DocumentController;
+use App\Http\Controllers\Maintenance\MaintenanceController;
 use App\Http\Controllers\Organizations\AcceptInvitationController;
 use App\Http\Controllers\Organizations\InvitationController;
 use App\Http\Controllers\Organizations\LeaveOrganizationController;
@@ -97,6 +98,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('/archive', [DocumentController::class, 'archive'])->name('archive');
             Route::post('/restore', [DocumentController::class, 'restore'])->name('restore');
             Route::delete('/', [DocumentController::class, 'purge'])->name('purge');
+        });
+
+        // Maintenance (ADR 0011).
+        Route::get('/maintenance-plans/create', [MaintenanceController::class, 'create'])->name('maintenance-plans.create');
+        Route::post('/maintenance-plans', [MaintenanceController::class, 'store'])->name('maintenance-plans.store');
+        Route::prefix('/maintenance-plans/{maintenancePlan}')->whereUuid('maintenancePlan')->name('maintenance-plans.')->group(function () {
+            Route::get('/', [MaintenanceController::class, 'show'])->name('show');
+            Route::get('/edit', [MaintenanceController::class, 'edit'])->name('edit');
+            Route::put('/', [MaintenanceController::class, 'update'])->name('update');
+            Route::post('/stop', [MaintenanceController::class, 'stop'])->name('stop');
+        });
+        Route::prefix('/maintenance-tasks/{maintenanceTask}')->whereUuid('maintenanceTask')->name('maintenance-tasks.')->group(function () {
+            Route::get('/', [MaintenanceController::class, 'task'])->name('show');
+            Route::post('/complete', [MaintenanceController::class, 'complete'])->name('complete');
+            Route::post('/cancel', [MaintenanceController::class, 'cancel'])->name('cancel');
         });
 
         Route::post('/access-grants', [AccessGrantController::class, 'store'])

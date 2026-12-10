@@ -34,6 +34,12 @@ services:
         command: php artisan queue:work --tries=3 --timeout=90
         restart: unless-stopped
 
+    # Runs scheduled commands (daily maintenance tasks and reminders, Sprint 7).
+    scheduler:
+        <<: *app
+        command: php artisan schedule:work
+        restart: unless-stopped
+
     # Optional: Vite dev server with hot reload. Start with `make dev`.
     vite:
         <<: *app

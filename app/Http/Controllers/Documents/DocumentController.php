@@ -44,18 +44,21 @@ class DocumentController extends Controller
         Gate::authorize('create', [Document::class, $property]);
 
         $assetId = $request->query('asset');
+        $taskId = $request->query('task');
+        $task = is_string($taskId) ? $property->maintenanceTasks()->with('plan')->find($taskId) : null;
 
         return Inertia::render('Documents/Form', [
             'property' => ['id' => $property->id, 'name' => $property->name],
             'document' => null,
-            'defaultAssetId' => is_string($assetId) ? $assetId : null,
+            'defaultAssetId' => is_string($assetId) ? $assetId : ($task?->plan->asset_id),
+            'maintenanceTask' => $task === null ? null : ['id' => $task->id, 'title' => $task->plan->title, 'dueOn' => $task->due_on->toDateString()],
             ...$this->formOptions($request, $property, null),
         ]);
     }
 
     public function store(DocumentRequest $request, Property $property, UploadDocument $upload): RedirectResponse
     {
-        $document = $upload->upload($this->user($request), $property, $request->uploadedFile(), $request->details(), $request->assetId());
+        $document = $upload->upload($this->user($request), $property, $request->uploadedFile(), $request->details(), $request->assetId(), $request->maintenanceTaskId());
 
         return redirect()->route('properties.documents.show', [$property, $document])->with('success', 'Het document is opgeladen.');
     }
@@ -65,7 +68,7 @@ class DocumentController extends Controller
         Gate::authorize('view', $document);
 
         $user = $this->user($request);
-        $document->load(['asset', 'uploaderOrganization']);
+        $document->load(['asset', 'uploaderOrganization', 'maintenanceTask.plan']);
         $asset = $document->asset;
 
         return Inertia::render('Documents/Show', [
@@ -75,6 +78,10 @@ class DocumentController extends Controller
                 'originalFilename' => $document->original_filename,
                 'uploadedBy' => $document->uploaderOrganization !== null ? $document->uploaderOrganization->name : 'Eigenaar',
                 'asset' => $asset === null ? null : ['id' => $asset->id, 'name' => $asset->name, 'isArchived' => $asset->isArchived()],
+                'maintenanceTask' => $document->maintenanceTask === null ? null : [
+                    'id' => $document->maintenanceTask->id,
+                    'title' => $document->maintenanceTask->plan->title,
+                ],
                 'archivedAt' => $document->archived_at?->toIso8601String(),
             ],
             'can' => [
@@ -101,6 +108,7 @@ class DocumentController extends Controller
                 'asset_id' => $document->asset_id ?? '',
             ],
             'defaultAssetId' => null,
+            'maintenanceTask' => null,
             ...$this->formOptions($request, $property, $document),
         ]);
     }

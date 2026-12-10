@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import AppButton from '@/components/AppButton.vue';
 import DocumentList from '@/components/DocumentList.vue';
+import MaintenanceTaskList from '@/components/MaintenanceTaskList.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { DocumentSummary } from '@/types';
+import type { DocumentSummary, MaintenanceTaskSummary } from '@/types';
 import { Link, router } from '@inertiajs/vue3';
 
 const props = defineProps<{
@@ -25,8 +26,10 @@ const props = defineProps<{
         fields: { label: string; value: string }[];
     };
     documents: DocumentSummary[];
+    maintenanceTasks: MaintenanceTaskSummary[];
     qrCode: { image: string; url: string; createdAt: string; scanCount: number; lastScannedAt: string | null } | null;
     can: {
+        createMaintenancePlan: boolean;
         manageQrCode: boolean;
         issueQrCode: boolean;
         createDocument: boolean;
@@ -185,6 +188,24 @@ function restore(): void {
                     >QR-code aanmaken</AppButton
                 >
             </template>
+        </section>
+
+        <section class="mt-8 max-w-2xl">
+            <div class="mb-3 flex items-center justify-between gap-3">
+                <h2 class="font-semibold">Onderhoud</h2>
+                <Link
+                    v-if="can.createMaintenancePlan"
+                    :href="`/properties/${property.id}/maintenance-plans/create?asset=${asset.id}`"
+                    class="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+                >
+                    Onderhoud plannen
+                </Link>
+            </div>
+            <MaintenanceTaskList
+                :property-id="property.id"
+                :tasks="maintenanceTasks"
+                empty-text="Er is geen onderhoud gepland voor deze installatie."
+            />
         </section>
 
         <section class="mt-8 max-w-2xl">

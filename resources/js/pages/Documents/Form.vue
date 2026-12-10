@@ -18,6 +18,7 @@ const props = defineProps<{
         asset_id: string;
     } | null;
     defaultAssetId: string | null;
+    maintenanceTask: { id: string; title: string; dueOn: string } | null;
     typeOptions: Option[];
     visibilityOptions: Option[];
     assetOptions: Option[];
@@ -33,6 +34,7 @@ const form = useForm({
     document_type: props.document?.document_type ?? 'other',
     document_date: props.document?.document_date ?? '',
     visibility: props.document?.visibility ?? 'all',
+    maintenance_task_id: props.maintenanceTask?.id ?? '',
     asset_id:
         props.document?.asset_id ??
         (props.assetOptions.some((option) => option.value === props.defaultAssetId) ? props.defaultAssetId : '') ??
@@ -71,6 +73,9 @@ function submit(): void {
         </p>
 
         <form class="max-w-2xl space-y-6 rounded-lg border border-slate-200 bg-white p-6" @submit.prevent="submit">
+            <p v-if="maintenanceTask" class="rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900">
+                Bij onderhoud: {{ maintenanceTask.title }}
+            </p>
             <div v-if="!document">
                 <label for="file" class="block text-sm font-medium text-slate-700">Bestand</label>
                 <input
