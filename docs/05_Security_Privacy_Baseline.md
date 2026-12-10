@@ -1,0 +1,106 @@
+# HomeFlow -- Security and Privacy Baseline
+
+**Versie:** 1.0 \| **Datum:** 10 december 2026
+
+## 1. Principes
+
+-   Privacy by design en by default.
+-   Least privilege.
+-   Server-side autorisatie.
+-   Multi-tenant isolatie.
+-   Private opslag voor documenten.
+-   Transparante toegangsdelen.
+-   Auditbaarheid van gevoelige acties.
+-   Veilige export, overdracht en verwijdering.
+
+## 2. Identiteit en sessies
+
+-   E-mailverificatie.
+-   Veilige wachtwoordhashing via frameworkstandaarden.
+-   Password reset met kortlevende, eenmalige tokens.
+-   Rate limiting op login en reset.
+-   Secure, HttpOnly, SameSite cookies.
+-   Sessies intrekken bij wachtwoordwijziging of accountcompromis.
+-   MFA verplicht voor platformadmins; aanbevolen voor Pro.
+
+## 3. Autorisatie
+
+Iedere read/write controleert: - gebruiker actief; -
+organisatie-lidmaatschap; - rol/permissie; - property
+ownership/membership/access grant; - scope; - recordstatus; - toegewezen
+werkorder waar van toepassing.
+
+Nooit vertrouwen op frontend-guards.
+
+## 4. Multi-tenant isolatie
+
+-   Tenant-scoped queries.
+-   Policies op alle resources.
+-   Negatieve tests voor cross-tenant toegang.
+-   Geen identifiers als autorisatiebewijs.
+-   Optionele PostgreSQL RLS als extra laag.
+-   Admin-bypass expliciet en auditbaar.
+
+## 5. Documentbeveiliging
+
+-   Private bucket.
+-   Geen publieke object-ACL.
+-   Willekeurige storage keys.
+-   Uploadlimieten en MIME-validatie.
+-   Signed download URL alleen na autorisatie.
+-   URL's kort geldig.
+-   Geen gevoelige bestandsnamen in publieke routes.
+-   Malware-scanning als uitbreiding vóór grotere schaal.
+
+## 6. QR-beveiliging
+
+-   Cryptografisch willekeurige tokens.
+-   Tokenhash opslaan.
+-   Geen oplopende IDs.
+-   Publieke pagina toont minimale informatie.
+-   Login voor privégegevens.
+-   Intrekken en vernieuwen.
+-   Rate limiting.
+-   Geen persoonsgegevens in QR-queryparameters.
+
+## 7. Logging en audit
+
+Audit events voor: - Login/security events. - Grant aangemaakt,
+aanvaard, gewijzigd of ingetrokken. - Document gedeeld of gedownload
+waar relevant. - Eigenaarschap gewijzigd. - Woning overgedragen. -
+Admin-acties. - Abonnementswijzigingen.
+
+Geen wachtwoorden, sessietokens, volledige documentinhoud of onnodige
+persoonsgegevens loggen.
+
+## 8. GDPR-werkstromen
+
+Voor lancering moeten beschikbaar zijn: - Privacyverklaring. -
+Verwerkersovereenkomst waar nodig. - Verwerkingsregister. - Bewaar- en
+verwijderbeleid. - Data-export. - Correctieverzoeken. -
+Verwijderingsverzoeken. - Datalekprocedure. - Procedure voor rechten van
+betrokkenen. - Contractuele rolverdeling tussen platform en zakelijke
+klant.
+
+De juridische rol van HomeFlow verschilt per verwerkingsdoel en moet
+worden gevalideerd met een Belgische privacyjurist of DPO.
+
+## 9. Back-ups en incidenten
+
+-   Dagelijkse databaseback-up als MVP-baseline.
+-   Offsite en versleuteld.
+-   Object storage-retentie/versioning waar mogelijk.
+-   Restoretests.
+-   Incidentrunbook.
+-   Toegang tot secrets beperken.
+-   Gecompromitteerde credentials onmiddellijk intrekken.
+
+Voorlopige richtwaarden: RPO 24 uur, RTO 8 uur. Bevestigen op basis van
+klantimpact.
+
+## 10. Release blockers
+
+Geen productie-release bij: - Kritieke/high autorisatielekken. -
+Onbeveiligde documenttoegang. - Onvoorspelbare QR-tokens. - Ontbrekende
+back-up/restore. - Onveilige secrets. - Niet-idempotente
+betaalwebhooks. - Ontbrekende privacy- en contractuele basis.
