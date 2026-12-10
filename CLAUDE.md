@@ -109,6 +109,12 @@ Na elke taak: - Samenvatting. - Gewijzigde bestanden. - Nieuwe
 migrations. - Uitgevoerde tests en resultaten. - Beveiligingsimpact. -
 Openstaande punten. - Handmatige stappen voor de gebruiker.
 
+Na elke sprint: voeg een sectie toe aan `docs/RUNBOOK/SPRINT_TESTING.md`
+met stapsgewijze instructies om de sprint lokaal in Docker op macOS te
+testen (voorbereiden, `make check`, handmatige tests met verwacht
+resultaat, negatieve tests, opruimen) en geef die stappen ook in de
+opleverrapportage.
+
 ------------------------------------------------------------------------
 
 ## 3. Projectdocumentatie die in Git moet staan

@@ -25,6 +25,10 @@ export default defineConfig({
         },
     },
     server: {
+        // In Docker the dev server must listen on all interfaces; the browser still uses localhost.
+        ...(process.env.VITE_DEV_SERVER_IN_DOCKER
+            ? { host: '0.0.0.0', port: 5173, strictPort: true, hmr: { host: 'localhost' } }
+            : {}),
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },
