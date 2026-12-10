@@ -707,8 +707,9 @@ docker compose exec pgsql psql -U homeflow -d homeflow -c "select c.name, count(
 3. Terug naar *Laadpaal*. Naam `Laadpaal garage`, laadvermogen `7.4`, vink *Slim laden* aan,
    installatiedatum vandaag → **Installatie toevoegen**.
    ✅ Detailpagina "De installatie is toegevoegd." met *Laadvermogen 7,4 kW* en *Slim laden Ja*.
-4. Klik **Bewerken** en zet een garantiedatum vóór de installatiedatum (typ ze in).
-   **Opslaan** → ✅ "De garantie kan niet eindigen vóór de installatiedatum."
+4. Klik **Bewerken** en zet een garantiedatum vóór de installatiedatum (typ ze in) → **Opslaan**.
+   ✅ De browser weigert de datum al. De server weigert ze ook ("De garantie kan niet eindigen vóór
+   de installatiedatum."); dat is getest in `tests/Feature/Assets/AssetTest.php`.
 5. Zet de status op *Buiten gebruik* → **Opslaan**. ✅ Gele status *Buiten gebruik*.
 
 **C. Archiveren en herstellen**
@@ -772,7 +773,7 @@ Kopieer eerst als Henk de URL van de installatie *Warmtepomp*. Ze eindigt op `/a
 | 5 | Vervang in de URL het id van *Ons huis* door dat van *Vakantiewoning* (als Henk) | 404: de installatie hoort niet bij die woning |
 | 6 | Henk archiveert *Ons huis*; open daarna *Warmtepomp* | Leesbaar, maar geen **Bewerken** en geen **Installatie toevoegen**. Herstel *Ons huis* daarna |
 | 7 | Henk trekt de grant van *Demo Installaties* in; Olivia ververst *Warmtepomp* | 404 |
-| 8 | Installatie toevoegen met een installatiedatum in de toekomst (typ ze in) | "De installatiedatum kan niet in de toekomst liggen." |
+| 8 | Installatie toevoegen met een installatiedatum in de toekomst (typ ze in) | De browser weigert de datum; de server weigert ze ook ("De installatiedatum kan niet in de toekomst liggen.", automatisch getest) |
 
 ### 5. Opruimen
 
