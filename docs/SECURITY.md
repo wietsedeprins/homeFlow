@@ -28,7 +28,14 @@
 e-mail+IP), alle auth-routes (30/min per IP), uitnodigen (30/u per gebruiker) en
 uitnodigingslinks (20/min per IP); andere sessies afgemeld na wachtwoordwijziging;
 geschorste accounts worden bij de volgende request afgemeld; forgot-password geeft
-hetzelfde antwoord voor bekende en onbekende adressen. MFA nog niet (ADR 0006).
+hetzelfde antwoord voor bekende en onbekende adressen.
+
+**Stand Sprint 12 (ADR 0016):** MFA met TOTP en herstelcodes voor iedereen; **verplicht** voor
+eigenaars en beheerders van een organisatie. Zonder MFA blijft voor hen alles dicht
+(`RequireTwoFactor`, bij elke request), en uitschakelen wordt server-side geweigerd. De tweede
+loginstap is beperkt tot 5 pogingen per minuut per login en 20 per IP; codes werken geen
+tweede keer. Geheimen staan versleuteld; elke MFA-wijziging en elke mislukte code staat in het
+auditlog. Links in e-mails volgen op staging en productie altijd `APP_URL` (PT-02).
 
 ## 3. Autorisatie
 
@@ -148,7 +155,13 @@ server stuurt: wat een gebruiker niet mag zien, zit niet in de props.
   geven 404.
 - Rate limits: opladen 100 per uur, downloaden 120 per minuut, per gebruiker.
 - Het auditlog bevat geen titels of bestandsnamen. Downloads worden gelogd.
-- Open: malwarescan en bewaartermijnen.
+- Open: bewaartermijnen.
+
+**Stand Sprint 12 (ADR 0017):** elke upload wordt door ClamAV gescand (asynchroon, in de queue).
+Tot het resultaat "schoon" is, geven download en voorbeeld **423** voor wie het document mag zien
+(anderen krijgen nog altijd 404). Besmette bestanden worden meteen uit de opslag verwijderd en
+gelogd. Als de scanner na alle pogingen niet antwoordt, blijft het document geblokkeerd
+(fail-closed). `/health/details` bewaakt de scanner.
 
 ## 6. QR-beveiliging
 
@@ -280,11 +293,36 @@ Gericht nagekeken (CLAUDE.md, prompt C):
   met de data. Dat vond en loste een N+1 op in het Home-dashboard (61 → 9 query's bij 7 woningen)
   en in de woninglijst van een eigenaar.
 
-**Restrisico's en open punten:**
-- Geen MFA (ADR 0006).
-- Geen malwarescan van uploads.
+**Restrisico's en open punten** *(bijgewerkt in Sprint 12, zie §12)*:
+- ~~Geen MFA (ADR 0006).~~ Gebouwd in Sprint 12 (ADR 0016).
+- ~~Geen malwarescan van uploads.~~ Gebouwd in Sprint 12 (ADR 0017).
 - Bewaartermijnen van het auditlog en de logs zijn nog niet vastgelegd.
 - Privacyverklaring, voorwaarden en verwerkersovereenkomst moeten er zijn vóór de eerste
   betalende klant.
 - Er is nog geen externe penetratietest; aan te raden vóór een bredere lancering.
+
+## 12. Penetratietest Sprint 12 (10 december 2026)
+
+Een white-box-penetratietest tegen de lokale omgeving. Het volledige rapport, met scope, methode,
+elke test en het resultaat, staat in [PENTEST_REPORT.md](PENTEST_REPORT.md).
+
+| # | Ernst | Bevinding | Status |
+| - | ----- | --------- | ------ |
+| PT-01 | Hoog | De Mollie-webhook werd in werkelijkheid door de CSRF-controle geweigerd (419). Tests zagen het niet, omdat CSRF daar uit staat | Opgelost; `WebhookCsrfTest` controleert de echte middleware |
+| PT-02 | Laag | Links in e-mails konden de Host-header van het verzoek volgen (reset poisoning) | Opgelost: basis-URL vast op `APP_URL` in staging en productie |
+| PT-03 | Laag | Eén rate limit voor alle aanmeldpagina's per IP: collega's achter één IP kunnen elkaar blokkeren | Aanbeveling, opvolgen in de pilot |
+| PT-04 | Laag | Opmaak en links van anonieme bezoekers verschenen in de demo-mail aan sales | Opgelost: invoer wordt letterlijk getoond |
+| PT-05 | Info | Validatiemeldingen met Engelse veldnamen | Open (geen security) |
+| PT-06 | Info | ClamAV niet end-to-end getest in de testomgeving | Test met de echte daemon in SPRINT_TESTING en op staging |
+
+Nieuwe publieke oppervlakte in Sprint 12: `/api/public/plans` en `/api/public/demo-requests`
+(ADR 0018). Ze zijn stateless, zetten geen cookies en staan CORS alleen toe voor
+`MARKETING_ORIGINS`. Ze hebben een rate limit, een honeypot en strikte validatie.
+
+**Restrisico's:**
+- Een externe pentest op staging blijft aanbevolen.
+- Een supportflow voor MFA-reset ontbreekt (noodprocedure in INCIDENT_RESPONSE.md).
+- De bewaartermijnen van het auditlog en de logs liggen nog niet vast.
+- De privacyverklaring is nodig vóór de marketingsite live gaat: het demoformulier verzamelt
+  persoonsgegevens.
 

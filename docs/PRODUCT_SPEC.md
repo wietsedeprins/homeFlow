@@ -193,6 +193,10 @@ kort na MVP. - **P2:** latere uitbreiding.
   ID-008   MFA voor professionele accounts                          P1
   ID-009   Gebruiker kan wisselen tussen Home- en Pro-context       P1
 
+**Stand Sprint 12:** ID-008 is gebouwd: tweestapsverificatie (TOTP met herstelcodes) is
+beschikbaar voor iedereen en verplicht voor eigenaars en beheerders van een organisatie (ADR
+0016). ID-007 volgt dezelfde regel zodra er platformbeheerders zijn.
+
 ### 5.2 Woningbeheer
 
   -----------------------------------------------------------------------

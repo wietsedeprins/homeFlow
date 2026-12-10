@@ -33,16 +33,26 @@ class DemoRequestReceived extends Notification implements ShouldBeEncrypted, Sho
             ->subject('Nieuwe demo-aanvraag: '.$request->company)
             ->replyTo($request->email, $request->name)
             ->line('Via de website vroeg iemand een demo aan.')
-            ->line('Naam: '.$request->name)
-            ->line('Bedrijf: '.$request->company)
-            ->line('E-mail: '.$request->email)
-            ->line('Telefoon: '.($request->phone ?? '-'))
+            ->line('Naam: '.self::plain($request->name))
+            ->line('Bedrijf: '.self::plain($request->company))
+            ->line('E-mail: '.self::plain($request->email))
+            ->line('Telefoon: '.self::plain($request->phone ?? '-'))
             ->line('Activiteit: '.$request->sector->label());
 
         if ($request->message !== null) {
-            $mail->line('Bericht:')->line($request->message);
+            $mail->line('Bericht:')->line(self::plain($request->message));
         }
 
         return $mail;
+    }
+
+    /**
+     * Text typed by an anonymous visitor, shown literally: Markdown characters are escaped so the
+     * mail cannot contain links or formatting the visitor made up (pentest finding PT-04).
+     * HTML is escaped by the mail template itself.
+     */
+    public static function plain(string $text): string
+    {
+        return (string) preg_replace('/([\\`*_{}\[\]()#+\-.!|<>~])/', '\\\\$1', $text);
     }
 }

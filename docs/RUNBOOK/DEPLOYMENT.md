@@ -12,13 +12,14 @@ buckets, sleutels en domein. Staging gebruikt alleen synthetische data.
 
 | Onderdeel | Voorbeeld | Opmerking |
 | --------- | --------- | --------- |
-| VPS in de EU | 2 vCPU, 4 GB RAM, 40 GB SSD, Ubuntu 24.04 LTS | Back-ups en snapshots van de provider aanzetten is een extra vangnet |
+| VPS in de EU | 2 vCPU, **8 GB RAM** (ClamAV gebruikt 2-3 GB), 40 GB SSD, Ubuntu 24.04 LTS | Back-ups en snapshots van de provider aanzetten is een extra vangnet |
 | Domein | `app.jouwdomein.be` (productie), `staging.jouwdomein.be` | DNS A/AAAA naar de server |
 | Bucket voor documenten | S3-compatibel, privé, versioning aan | Sleutel met lees- en schrijfrecht op alleen die bucket |
 | Bucket voor back-ups | Liefst bij een **andere** provider of in een andere regio | Sleutel met schrijfrecht; bij voorkeur zonder verwijderrecht, met een lifecycle-regel van 30 dagen |
 | SMTP-provider | Een transactionele provider | SPF, DKIM en DMARC (stap 3) |
 | Uptime-dienst | Een dienst die elke minuut een URL controleert, met een eigen header | Alarm via e-mail of sms |
 | Mollie | `test_`-sleutel (staging), `live_`-sleutel (productie) | Webhook-URL: `https://<domein>/webhooks/mollie` |
+| Statische host voor de marketingsite | Een tweede kleine VPS met Docker, of een statische host (Netlify, Cloudflare Pages, ...) | Apart van de app (ADR 0018), stap 10 |
 
 ## 1. Server voorbereiden (eenmalig)
 
@@ -113,8 +114,14 @@ Genereer de `APP_KEY` en zet die in `.env`:
 docker compose -f docker-compose.prod.yml run --rm --no-deps --entrypoint php app artisan key:generate --show
 ```
 
-> De `APP_KEY` versleutelt sessies en cookies. Bewaar hem ook in je wachtwoordmanager: zonder
-> dezelfde sleutel worden bij een herstel alle gebruikers afgemeld (geen dataverlies).
+> De `APP_KEY` versleutelt sessies, cookies en de MFA-geheimen (ADR 0016). Bewaar hem ook in je
+> wachtwoordmanager: zonder dezelfde sleutel worden bij een herstel alle gebruikers afgemeld en
+> moet iedereen MFA opnieuw instellen (INCIDENT_RESPONSE.md, "MFA resetten").
+
+Vul ook in:
+- `HOMEFLOW_MALWARE_DRIVER=clamav` (de `clamav`-service staat in de compose-file);
+- `MARKETING_ORIGINS` (het adres van de marketingsite), `HOMEFLOW_SALES_EMAIL` en, zodra
+  beslist, `HOMEFLOW_PRICE_NOTE` (bijvoorbeeld "Prijzen exclusief btw.").
 
 ## 5. Eerste installatie
 
@@ -130,10 +137,11 @@ Bouw de images. De eerste keer duurt dat enkele minuten:
 HOMEFLOW_RELEASE=v1.0.0 docker compose -f docker-compose.prod.yml build
 ```
 
-Start de database en Redis, en voer de migrations uit:
+Start de database, Redis en ClamAV, en voer de migrations uit. ClamAV laadt bij de eerste start
+enkele minuten zijn virusdefinities:
 
 ```bash
-HOMEFLOW_RELEASE=v1.0.0 docker compose -f docker-compose.prod.yml up -d pgsql redis
+HOMEFLOW_RELEASE=v1.0.0 docker compose -f docker-compose.prod.yml up -d pgsql redis clamav
 ```
 
 ```bash
@@ -170,7 +178,12 @@ docker compose -f docker-compose.prod.yml exec app php artisan homeflow:backup
 curl -fsS -H "Authorization: Bearer <HOMEFLOW_HEALTH_TOKEN>" https://app.jouwdomein.be/health/details
 ```
 
-✅ Elke controle staat op `ok`. Scheduler en queue worden ok binnen 5 minuten na de start.
+✅ Elke controle staat op `ok`. Scheduler en queue worden ok binnen 5 minuten na de start;
+`malware_scanner` zodra ClamAV klaar is (`docker compose -f docker-compose.prod.yml ps clamav`
+toont dan `healthy`).
+
+Registreer daarna het eerste bedrijfsaccount. Als eigenaar moet je meteen tweestapsverificatie
+instellen (ADR 0016). Bewaar de herstelcodes in je wachtwoordmanager.
 
 ## 6. Monitoring instellen
 
@@ -229,6 +242,14 @@ docker compose -f docker-compose.prod.yml exec app php artisan up
 
 Controleer `/health`, `/health/details` en meld aan als testgebruiker.
 
+> **Eerste uitrol met de malwarescan (Sprint 12):** bestaande documenten staan na de migration
+> op `pending` en zijn geblokkeerd tot ze gescand zijn. Zet ze in de queue zodra ClamAV
+> `healthy` is:
+>
+> ```bash
+> docker compose -f docker-compose.prod.yml exec app php artisan homeflow:documents-scan
+> ```
+
 > **Onderhoudsmodus:** de status zit in `storage/framework/down` op het gedeelde volume, dus ook
 > de nieuwe containers starten in onderhoudsmodus tot `artisan up`.
 
@@ -269,3 +290,35 @@ HOMEFLOW_RELEASE=v1.1.0 docker compose -f docker-compose.prod.yml build --pull -
 ```bash
 HOMEFLOW_RELEASE=v1.1.0 docker compose -f docker-compose.prod.yml up -d
 ```
+
+## 10. Marketingsite (apart gehost, ADR 0018)
+
+De site in `marketing/` is statisch. Kies één van twee manieren.
+
+**A. Statische host** (Netlify, Cloudflare Pages, ...): bouwcommando `npm run build` in de map
+`marketing`, publicatiemap `marketing/dist`, en de omgevingsvariabelen:
+- `VITE_APP_URL=https://app.jouwdomein.be`;
+- `VITE_PRIVACY_URL=https://...` (de privacyverklaring).
+
+De security headers staan in het gegenereerde `dist/_headers`.
+
+**B. Eigen Docker-host met Caddy** (bijvoorbeeld een kleine tweede VPS):
+
+```bash
+docker build --build-arg VITE_APP_URL=https://app.jouwdomein.be --build-arg VITE_PRIVACY_URL=https://jouwdomein.be/privacy -t homeflow-marketing marketing
+```
+
+```bash
+docker run -d --name homeflow-marketing --restart unless-stopped -p 80:80 -p 443:443 -e SITE_DOMAIN="jouwdomein.be, www.jouwdomein.be" -e APP_ORIGIN=https://app.jouwdomein.be -e ACME_EMAIL=ops@jouwdomein.be -v marketing_caddy:/data homeflow-marketing
+```
+
+Zet in **beide** gevallen het adres van de site in `MARKETING_ORIGINS` in de `.env` van de app,
+zonder slash op het einde, bijvoorbeeld `https://jouwdomein.be,https://www.jouwdomein.be`.
+Daarna:
+
+```bash
+docker compose -f docker-compose.prod.yml up -d
+```
+
+✅ Op de site staan de prijzen, en een demo-aanvraag komt binnen op `HOMEFLOW_SALES_EMAIL`.
+

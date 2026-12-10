@@ -37,6 +37,10 @@ use RuntimeException;
 /**
  * Synthetic demo data for local development and manual testing only.
  * All accounts use the password "password". Never run outside local/testing.
+ *
+ * The two company owners must use two-factor authentication (ADR 0016). They get a fixed, public
+ * test secret (UserFactory::TEST_TWO_FACTOR_SECRET) and the recovery codes "testcode-0001" and
+ * "testcode-0002", so a fresh `make demo` keeps working with the same authenticator entry.
  */
 class DatabaseSeeder extends Seeder
 {
@@ -49,9 +53,9 @@ class DatabaseSeeder extends Seeder
         // The database is rebuilt, so files of earlier demo runs on the local documents disk are orphans.
         Storage::disk(DocumentSettings::disk())->deleteDirectory('');
 
-        $owner = User::factory()->create(['name' => 'Olivia Eigenaar', 'email' => 'eigenaar@homeflow.test']);
+        $owner = User::factory()->withTwoFactor()->create(['name' => 'Olivia Eigenaar', 'email' => 'eigenaar@homeflow.test']);
         $technician = User::factory()->create(['name' => 'Tom Technicus', 'email' => 'technicus@homeflow.test']);
-        $otherOwner = User::factory()->create(['name' => 'Ander Bedrijf', 'email' => 'ander@homeflow.test']);
+        $otherOwner = User::factory()->withTwoFactor()->create(['name' => 'Ander Bedrijf', 'email' => 'ander@homeflow.test']);
         $homeowner = User::factory()->create(['name' => 'Henk Home', 'email' => 'home@homeflow.test']);
         $family = User::factory()->create(['name' => 'Fien Familie', 'email' => 'familie@homeflow.test']);
         $newBuildOwner = User::factory()->create(['name' => 'Nina Nieuwbouw', 'email' => 'nieuwbouw@homeflow.test']);

@@ -147,6 +147,10 @@ veilige anonimisering en geldige reden.
 De eerste versie kan dezelfde applicatie en deployment gebruiken met
 gescheiden routegroepen en layouts.
 
+*Stand Sprint 12:* de marketingwebsite is een aparte, statische site in `marketing/`, apart
+gehost. Ze leest de plannen en stuurt demo-aanvragen via de publieke API van de app
+(`/api/public/*`, CORS alleen voor die site; ADR 0018).
+
 ------------------------------------------------------------------------
 
 ## 5. Multi-tenancy en autorisatie
@@ -622,7 +626,8 @@ bewaart een lokale projectie van de abonnementsstatus.
 -   XSS-output escaping.
 -   SQL-injectionbescherming via ORM/query parameters.
 -   Rate limits op login, QR en publieke formulieren.
--   MFA voor admin.
+-   MFA voor admin. *Stand Sprint 12: verplicht voor eigenaars en beheerders van een
+    organisatie (ADR 0016).*
 -   Secrets in environment/secret manager.
 -   Geen secrets in Git.
 -   Dependency updates en vulnerability checks.

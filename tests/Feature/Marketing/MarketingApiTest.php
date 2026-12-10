@@ -134,3 +134,18 @@ it('deletes demo requests after the retention period', function () {
 
     expect(DemoRequest::query()->pluck('email')->all())->toBe(['recent@example.test']);
 });
+
+it('shows what the visitor typed literally in the mail, without links or formatting', function () {
+    $this->postJson('/api/public/demo-requests', validDemoRequest([
+        'company' => 'Bedrijf [klik hier](https://phishing.example)',
+        'message' => '**Dringend** <b>vet</b> ![x](https://tracker.example/p.png)',
+    ]))->assertStatus(202);
+
+    $html = (string) (new DemoRequestReceived(DemoRequest::query()->sole()))->toMail(new AnonymousNotifiable)->render();
+
+    expect($html)->not->toContain('href="https://phishing.example')
+        ->not->toContain('<img')
+        ->not->toContain('<strong>Dringend')
+        ->not->toContain('<b>vet</b>')
+        ->toContain('klik hier');
+});
