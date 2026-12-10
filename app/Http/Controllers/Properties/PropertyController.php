@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Properties;
 use App\Domain\Access\Enums\AccessPermission;
 use App\Domain\Access\Enums\GrantStatus;
 use App\Domain\Access\PropertyAccess;
+use App\Domain\Assets\Enums\AssetStatus;
 use App\Domain\Customers\Enums\CustomerStatus;
 use App\Domain\Organizations\Enums\OrganizationPermission;
 use App\Domain\Organizations\OrganizationContext;
@@ -17,6 +18,7 @@ use App\Domain\Properties\Enums\PropertyType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Properties\PropertyDetailsRequest;
 use App\Http\Requests\Properties\StorePropertyRequest;
+use App\Models\Asset;
 use App\Models\Customer;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
@@ -195,6 +197,7 @@ class PropertyController extends Controller
                 'inviteOwner' => ! $isOwner && $this->access->canInviteOwner($user, $property),
                 'archive' => $this->access->canArchive($user, $property),
                 'restore' => $this->access->canRestore($user, $property),
+                'createAsset' => $this->access->canEdit($user, $property),
             ],
             'sharedVia' => $grant === null ? null : [
                 'organizationName' => $this->context->organization()?->name,
@@ -218,6 +221,20 @@ class PropertyController extends Controller
                 ->all())
             : null;
         $props += $this->formOptions();
+        $props['assets'] = array_values($property->assets()->with('category')->orderBy('archived_at', 'desc')->orderBy('name')->get()
+            ->sortBy(fn (Asset $asset) => $asset->isArchived() ? 1 : 0)
+            ->map(fn (Asset $asset) => [
+                'id' => $asset->id,
+                'name' => $asset->name,
+                'categoryName' => $asset->category->name,
+                'brandModel' => trim(($asset->brand ?? '').' '.($asset->model ?? '')) ?: null,
+                'statusLabel' => $asset->status->label(),
+                'isOutOfService' => $asset->status === AssetStatus::OutOfService,
+                'warrantyUntil' => $asset->warranty_until?->toDateString(),
+                'hasValidWarranty' => $asset->hasValidWarranty(),
+                'isArchived' => $asset->isArchived(),
+            ])
+            ->all());
 
         return Inertia::render('Properties/Show', $props);
     }

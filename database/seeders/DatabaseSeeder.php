@@ -6,6 +6,8 @@ use App\Domain\Access\Enums\AccessPermission;
 use App\Domain\Organizations\Enums\OrganizationRole;
 use App\Domain\Properties\Actions\CreateOrganizationProperty;
 use App\Domain\Properties\Enums\PropertyRole;
+use App\Models\Asset;
+use App\Models\AssetCategory;
 use App\Models\Customer;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
@@ -112,7 +114,7 @@ class DatabaseSeeder extends Seeder
             'created_by_user_id' => $owner->id,
         ]);
 
-        app(CreateOrganizationProperty::class)->handle($installerOwnerMembership, [
+        $newBuild = app(CreateOrganizationProperty::class)->handle($installerOwnerMembership, [
             'name' => 'Nieuwbouw kavel 7',
             'property_type' => 'house',
             'construction_year' => (int) now()->year,
@@ -128,6 +130,55 @@ class DatabaseSeeder extends Seeder
         Customer::factory()->for($competitor)->create([
             'display_name' => 'Klant van Ander Installatiebedrijf',
             'created_by_user_id' => $otherOwner->id,
+        ]);
+
+        // Sprint 4: installations (fictitious serial numbers).
+        $category = fn (string $slug): string => AssetCategory::query()->where('slug', $slug)->sole()->id;
+
+        Asset::factory()->for($house)->create([
+            'asset_category_id' => $category('heat_pump'),
+            'name' => 'Warmtepomp',
+            'brand' => 'Testmerk',
+            'model' => 'HP-8',
+            'serial_number' => 'DEMO-HP-0001',
+            'installation_date' => '2023-04-12',
+            'warranty_until' => now()->addYears(3)->toDateString(),
+            'field_values' => ['heat_pump_type' => 'Lucht-water', 'power_kw' => 8.0, 'refrigerant' => 'R32'],
+            'created_by_user_id' => $owner->id,
+            'created_by_organization_id' => $installer->id,
+        ]);
+        Asset::factory()->for($house)->create([
+            'asset_category_id' => $category('solar_panels'),
+            'name' => 'Zonnepanelen',
+            'brand' => 'Voorbeeld',
+            'model' => 'SP-400',
+            'serial_number' => null,
+            'installation_date' => '2019-06-01',
+            'warranty_until' => '2021-06-01',
+            'field_values' => ['panel_count' => 12, 'peak_power_kwp' => 4.8, 'orientation' => 'Zuid'],
+            'created_by_user_id' => $homeowner->id,
+        ]);
+        Asset::factory()->for($house)->archived()->create([
+            'asset_category_id' => $category('boiler'),
+            'name' => 'Oude gasketel (vervangen)',
+            'brand' => 'Demo',
+            'model' => 'K-24',
+            'serial_number' => 'DEMO-K-0024',
+            'status' => 'out_of_service',
+            'field_values' => ['fuel' => 'Aardgas', 'power_kw' => 24.0, 'condensing' => false],
+            'created_by_user_id' => $homeowner->id,
+        ]);
+        Asset::factory()->for($newBuild)->create([
+            'asset_category_id' => $category('ev_charger'),
+            'name' => 'Laadpaal oprit',
+            'brand' => 'Testmerk',
+            'model' => 'LP-11',
+            'serial_number' => 'DEMO-LP-0011',
+            'installation_date' => now()->subMonth()->toDateString(),
+            'warranty_until' => now()->addYears(2)->toDateString(),
+            'field_values' => ['power_kw' => 11.0, 'charge_points' => 1, 'smart_charging' => true],
+            'created_by_user_id' => $owner->id,
+            'created_by_organization_id' => $installer->id,
         ]);
     }
 }

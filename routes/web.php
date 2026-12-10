@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Assets\AssetController;
 use App\Http\Controllers\Customers\CustomerController;
 use App\Http\Controllers\Customers\CustomerPropertyController;
 use App\Http\Controllers\DashboardController;
@@ -58,6 +59,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/members/{membership}', [PropertyPeopleController::class, 'removeMember'])
             ->whereUuid('membership')
             ->name('members.destroy');
+
+        Route::get('/assets/create', [AssetController::class, 'create'])->name('assets.create');
+        Route::post('/assets', [AssetController::class, 'store'])->name('assets.store');
+        Route::prefix('/assets/{asset}')->whereUuid('asset')->name('assets.')->group(function () {
+            Route::get('/', [AssetController::class, 'show'])->name('show');
+            Route::get('/edit', [AssetController::class, 'edit'])->name('edit');
+            Route::put('/', [AssetController::class, 'update'])->name('update');
+            Route::post('/archive', [AssetController::class, 'archive'])->name('archive');
+            Route::post('/restore', [AssetController::class, 'restore'])->name('restore');
+        });
 
         Route::post('/access-grants', [AccessGrantController::class, 'store'])
             ->middleware('throttle:invitations')

@@ -29,7 +29,25 @@ const props = defineProps<{
         hasOwner: boolean;
     };
     relation: 'owner' | 'member' | 'organization';
-    can: { update: boolean; manageAccess: boolean; inviteOwner: boolean; archive: boolean; restore: boolean };
+    can: {
+        update: boolean;
+        manageAccess: boolean;
+        inviteOwner: boolean;
+        archive: boolean;
+        restore: boolean;
+        createAsset: boolean;
+    };
+    assets: {
+        id: string;
+        name: string;
+        categoryName: string;
+        brandModel: string | null;
+        statusLabel: string;
+        isOutOfService: boolean;
+        warrantyUntil: string | null;
+        hasValidWarranty: boolean;
+        isArchived: boolean;
+    }[];
     ownerInvitations?: { id: string; email: string; expiresAt: string; isExpired: boolean }[];
     customers: { id: string; name: string; isArchived: boolean }[] | null;
     typeOptions: Option[];
@@ -195,6 +213,50 @@ function leave(): void {
                     <dd>{{ property.living_area_m2 }} m²</dd>
                 </template>
             </dl>
+        </section>
+
+        <section class="mt-8 max-w-2xl">
+            <div class="mb-3 flex items-center justify-between gap-3">
+                <h2 class="font-semibold">Installaties</h2>
+                <Link
+                    v-if="can.createAsset"
+                    :href="`${base}/assets/create`"
+                    class="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+                >
+                    Installatie toevoegen
+                </Link>
+            </div>
+            <p v-if="assets.length === 0" class="text-sm text-slate-600">
+                Er zijn nog geen installaties geregistreerd.
+            </p>
+            <ul v-else class="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+                <li v-for="asset in assets" :key="asset.id" :class="{ 'bg-slate-50': asset.isArchived }">
+                    <Link
+                        :href="`${base}/assets/${asset.id}`"
+                        class="flex flex-col gap-1 p-4 hover:bg-slate-50 sm:flex-row sm:items-center"
+                    >
+                        <span class="min-w-0 flex-1">
+                            <span class="block font-medium" :class="{ 'text-slate-500': asset.isArchived }">
+                                {{ asset.name }}
+                            </span>
+                            <span class="block truncate text-sm text-slate-600">
+                                {{ [asset.categoryName, asset.brandModel].filter(Boolean).join(' · ') }}
+                            </span>
+                        </span>
+                        <span class="text-sm">
+                            <span v-if="asset.isArchived" class="text-slate-500">Gearchiveerd</span>
+                            <span v-else-if="asset.isOutOfService" class="text-amber-800">{{ asset.statusLabel }}</span>
+                            <span v-else class="text-slate-700">
+                                {{ asset.statusLabel
+                                }}<template v-if="asset.warrantyUntil">
+                                    · garantie {{ asset.hasValidWarranty ? 'tot' : 'verlopen' }}
+                                    {{ date.format(new Date(`${asset.warrantyUntil}T12:00:00`)) }}</template
+                                >
+                            </span>
+                        </span>
+                    </Link>
+                </li>
+            </ul>
         </section>
 
         <section v-if="can.inviteOwner" class="mt-8 max-w-2xl">
