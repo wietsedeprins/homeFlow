@@ -1,9 +1,13 @@
 <?php
 
+use App\Domain\Access\Enums\AccessPermission;
 use App\Domain\Organizations\Enums\OrganizationRole;
 use App\Domain\Organizations\Notifications\OrganizationInvitationNotification;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
+use App\Models\Property;
+use App\Models\PropertyAccessGrant;
+use App\Models\PropertyOwnership;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -63,6 +67,60 @@ function sentInvitationToken(string $email): string
             }
 
             $url = $notification->toMail($notifiable)->actionUrl;
+            $token = basename((string) parse_url($url, PHP_URL_PATH));
+
+            return true;
+        },
+    );
+
+    return (string) $token;
+}
+
+/**
+ * Create a property owned by the given (or a new) verified user. Returns [property, owner].
+ *
+ * @return array{0: Property, 1: User}
+ */
+function propertyWithOwner(?User $owner = null): array
+{
+    $owner ??= User::factory()->create();
+    $property = Property::factory()->create(['created_by_user_id' => $owner->id]);
+    PropertyOwnership::factory()->for($property)->for($owner)->create();
+
+    return [$property, $owner];
+}
+
+/**
+ * Give the organization an accepted, active grant on the property.
+ */
+function shareWith(
+    Property $property,
+    Organization $organization,
+    AccessPermission $permission = AccessPermission::View,
+): PropertyAccessGrant {
+    return PropertyAccessGrant::factory()->for($property)->create([
+        'grantee_organization_id' => $organization->id,
+        'permission' => $permission,
+    ]);
+}
+
+/**
+ * The plain token from the last (faked) mail of the given notification class to the address.
+ *
+ * @param  class-string  $notification
+ */
+function sentToken(string $notification, string $email): string
+{
+    $token = null;
+
+    Notification::assertSentOnDemand(
+        $notification,
+        function ($sent, array $channels, object $notifiable) use ($email, &$token) {
+            if ($notifiable->routes['mail'] !== $email) {
+                return false;
+            }
+
+            $url = $sent->toMail($notifiable)->actionUrl;
             $token = basename((string) parse_url($url, PHP_URL_PATH));
 
             return true;

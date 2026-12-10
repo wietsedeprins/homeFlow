@@ -60,4 +60,10 @@ class Organization extends Model
     {
         return $this->hasMany(OrganizationInvitation::class);
     }
+
+    /** @return HasMany<PropertyAccessGrant, $this> */
+    public function propertyAccessGrants(): HasMany
+    {
+        return $this->hasMany(PropertyAccessGrant::class, 'grantee_organization_id');
+    }
 }

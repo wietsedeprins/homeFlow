@@ -343,3 +343,147 @@ Stoppen, data bewaren:
 ```bash
 make down
 ```
+
+------------------------------------------------------------------------
+
+## Sprint 2 -- Rollen, policies en woningtoegang
+
+**Doel:** controleren dat eigenaarschap en toegang gescheiden zijn, dat een bedrijf alleen
+woningen ziet die expliciet met hem gedeeld zijn, en dat ingetrokken toegang meteen stopt.
+
+Alle mail komt in **Mailpit**: <http://localhost:8025>.
+
+### 1. Voorbereiden
+
+```bash
+cd homeFlow
+```
+
+```bash
+git checkout main
+```
+
+```bash
+git pull
+```
+
+```bash
+make setup
+```
+
+Demodata laden (dit **leegt de lokale database**):
+
+```bash
+make demo
+```
+
+Demogebruikers, allemaal met wachtwoord `password`:
+
+| E-mail                    | Wie                                                                  |
+| ------------------------- | -------------------------------------------------------------------- |
+| `home@homeflow.test`      | Henk, eigenaar van *Ons huis* en *Vakantiewoning*                    |
+| `familie@homeflow.test`   | Fien, gezinslid van *Ons huis* (alleen lezen)                        |
+| `eigenaar@homeflow.test`  | Olivia, eigenaar van *Demo Installaties*; *Ons huis* is met dat bedrijf gedeeld (Bewerken) |
+| `technicus@homeflow.test` | Tom, technicus bij *Demo Installaties*                               |
+| `ander@homeflow.test`     | Eigenaar van *Ander Installatiebedrijf*; niets gedeeld               |
+
+### 2. Automatische controles
+
+```bash
+make check
+```
+
+✅ Verwacht: alles groen, Pest meldt `107 passed`.
+
+### 3. Handmatige tests in de browser
+
+Gebruik een **privévenster** voor elke tweede gebruiker.
+
+**A. Eigenaar ziet zijn woningen**
+
+1. Meld aan als `home@homeflow.test` → **Woningen**.
+   ✅ *Ons huis* en *Vakantiewoning*, beide "Eigenaar".
+2. Open *Ons huis*. **Kopieer de URL** (je hebt die nodig bij de negatieve tests).
+   ✅ Gegevensformulier, *Eigenaars en bewoners* met Henk en Fien (Gezinslid · alleen lezen),
+   *Gedeeld met bedrijven* met *Demo Installaties · Bewerken · Actief*.
+
+**B. Bedrijf ziet alleen wat gedeeld is**
+
+1. Privévenster: meld aan als `eigenaar@homeflow.test` → **Woningen**.
+   ✅ Onder *Gedeeld met Demo Installaties* staat alleen *Ons huis* (Bewerken), **niet**
+   *Vakantiewoning*.
+2. Open *Ons huis*.
+   ✅ Blauwe balk "Gedeeld met Demo Installaties · Bewerken". Je kunt de gegevens wijzigen, maar
+   je ziet **geen** eigenaars, bewoners of e-mailadressen, en geen knoppen om te delen.
+3. Wijzig de naam in `Ons huis (test)` → **Opslaan**. ✅ "De woning is bijgewerkt."
+
+**C. Woning delen met een ander bedrijf**
+
+1. Als Henk → *Vakantiewoning* → *Gedeeld met bedrijven*: e-mailadres `ander@homeflow.test`,
+   rechten **Bekijken**, einddatum over een week → **Uitnodiging versturen**.
+   ✅ De uitnodiging staat in de lijst met status "Wacht op aanvaarding".
+2. Mailpit: mail "Henk Home deelt een woningdossier met je bedrijf op HomeFlow". Kopieer de link.
+3. Privévenster: meld aan als `ander@homeflow.test` en open de link.
+   ✅ Je ziet de woningnaam, "Bekijken" en de einddatum, **niet** het adres.
+   Kies *Ander Installatiebedrijf* → **Toegang aanvaarden**.
+   ✅ Je komt op de woning, alleen-lezen, met de balk "Gedeeld met Ander Installatiebedrijf".
+4. Als Henk: ververs *Vakantiewoning*. ✅ Status *Actief*.
+
+**D. Mede-eigenaar of bewoner uitnodigen**
+
+1. Als Henk → *Ons huis* → nodig `huurder@homeflow.test` uit als **Huurder**.
+2. Mailpit: mail "Uitnodiging voor de woning Ons huis op HomeFlow".
+3. Privévenster: open de link → **Account aanmaken** met `huurder@homeflow.test` → bevestig via
+   Mailpit → **Uitnodiging aanvaarden**.
+   ✅ Je ziet *Ons huis* alleen-lezen. Onder **Woningen** staat *Ons huis* met "Huurder".
+4. Herhaal met `mede@homeflow.test` als **Eigenaar**.
+   ✅ Die persoon ziet alle beheersecties, net als Henk.
+
+**E. Toegang intrekken werkt meteen**
+
+1. Olivia (`eigenaar@`) staat op *Ons huis*.
+2. Henk → *Ons huis* → *Demo Installaties* → **Intrekken** → bevestig.
+3. Olivia ververst de pagina.
+   ✅ **404**. Onder **Woningen** is *Ons huis* verdwenen bij *Gedeeld met Demo Installaties*.
+
+**F. Audit log**
+
+```bash
+docker compose exec pgsql psql -U homeflow -d homeflow -c "select event, created_at from audit_logs order by created_at desc limit 15;"
+```
+
+✅ Regels zoals `access_grant.created`, `access_grant.accepted`, `access_grant.revoked`,
+`property.updated`, `property.invitation_created`, `property.invitation_accepted`.
+
+### 4. Negatieve tests
+
+Gebruik de URL van *Ons huis* uit stap A.2 (eindigt op een lange code).
+
+| # | Test | ✅ Verwacht |
+| - | ---- | ---------- |
+| 1 | Meld aan als `technicus@homeflow.test` en open de URL van *Ons huis* (vóór stap E) | 404: een technicus krijgt geen toegang via een gedeelde woning |
+| 2 | Meld aan als `ander@homeflow.test` en open de URL van *Ons huis* | 404 |
+| 3 | Meld aan als `familie@homeflow.test` en open *Ons huis* | Gegevens als tekst, geen formulier, geen secties om uit te nodigen of te delen |
+| 4 | Als Henk op *Vakantiewoning* (enige eigenaar): **Toegang opgeven** | Foutmelding: een woning heeft altijd minstens één eigenaar nodig |
+| 5 | Open de deel-link uit C.2 opnieuw (al aanvaard) | "Deze uitnodiging is ongeldig, verlopen, ingetrokken of al gebruikt." |
+| 6 | Deel *Vakantiewoning* met `x@homeflow.test`; open die link terwijl je als `ander@homeflow.test` aangemeld bent | "Je bent aangemeld met een ander e-mailadres…" |
+| 7 | Deel *Vakantiewoning* met `technicus@homeflow.test`; meld aan als Tom en open de link | "Alleen een eigenaar of beheerder van een organisatie … kan dit aanvaarden" |
+| 8 | Open <http://localhost:8000/properties/00000000-0000-0000-0000-000000000000> | 404 |
+| 9 | Einddatum voorbij: voer het commando hieronder uit en laat `ander@` *Vakantiewoning* verversen | 404 |
+| 10 | Meld af en open de URL van *Ons huis* | Doorgestuurd naar de aanmeldpagina |
+
+Commando voor test 9 (zet de einddatum van alle grants in het verleden):
+
+```bash
+docker compose exec app php artisan tinker --execute="App\Models\PropertyAccessGrant::query()->whereNotNull('accepted_at')->update(['expires_at' => now()->subMinute()]);"
+```
+
+### 5. Opruimen
+
+```bash
+make demo
+```
+
+```bash
+make down
+```

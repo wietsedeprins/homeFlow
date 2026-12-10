@@ -40,4 +40,24 @@ final class AuditEvent
     public const MEMBER_REMOVED = 'organization.member_removed';
 
     public const MEMBER_LEFT = 'organization.member_left';
+
+    public const PROPERTY_CREATED = 'property.created';
+
+    public const PROPERTY_UPDATED = 'property.updated';
+
+    public const PROPERTY_INVITATION_CREATED = 'property.invitation_created';
+
+    public const PROPERTY_INVITATION_REVOKED = 'property.invitation_revoked';
+
+    public const PROPERTY_INVITATION_ACCEPTED = 'property.invitation_accepted';
+
+    public const PROPERTY_OWNERSHIP_ENDED = 'property.ownership_ended';
+
+    public const PROPERTY_MEMBER_REMOVED = 'property.member_removed';
+
+    public const ACCESS_GRANT_CREATED = 'access_grant.created';
+
+    public const ACCESS_GRANT_ACCEPTED = 'access_grant.accepted';
+
+    public const ACCESS_GRANT_REVOKED = 'access_grant.revoked';
 }

@@ -72,6 +72,18 @@ class User extends Authenticatable implements MustVerifyEmail
             ->orderBy('organizations.name');
     }
 
+    /** @return HasMany<PropertyOwnership, $this> */
+    public function propertyOwnerships(): HasMany
+    {
+        return $this->hasMany(PropertyOwnership::class);
+    }
+
+    /** @return HasMany<PropertyMembership, $this> */
+    public function propertyMemberships(): HasMany
+    {
+        return $this->hasMany(PropertyMembership::class);
+    }
+
     /** The active membership of this user in the given organization, if any. */
     public function activeMembershipIn(Organization|string $organization): ?OrganizationMember
     {

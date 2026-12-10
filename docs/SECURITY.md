@@ -48,6 +48,14 @@ Nooit vertrouwen op frontend-guards.
 -   Optionele PostgreSQL RLS als extra laag.
 -   Admin-bypass expliciet en auditbaar.
 
+**Stand Sprint 2:** woningtoegang via `PropertyAccess` + `PropertyPolicy` (ADR 0003).
+Geen toegang → 404; wel zien maar niet mogen → 403. Grants worden bij elke request opnieuw
+gecontroleerd, dus intrekken of verlopen werkt meteen. Een organisatie ziet alleen woningen met
+een actieve grant, alleen in de eigen organisatiecontext, en nooit de namen of e-mailadressen
+van eigenaars en bewoners. Technici krijgen geen toegang via grants. Kindrecords (eigenaars,
+leden, uitnodigingen, grants) gebruiken scoped route bindings. Mails met tokens worden
+versleuteld op de queue gezet en noemen het adres van de woning niet.
+
 ## 5. Documentbeveiliging
 
 -   Private bucket.

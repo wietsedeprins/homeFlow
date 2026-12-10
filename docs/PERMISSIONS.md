@@ -1,9 +1,10 @@
 # HomeFlow -- Rollen en permissies
 
-**Versie:** Sprint 1 · **Datum:** 10 december 2026
+**Versie:** Sprint 2 · **Datum:** 10 december 2026
 
-Dit document beschrijft wat elke organisatierol mag. De bron van waarheid in code is
-`App\Domain\Organizations\Enums\OrganizationRole` plus de policies in `app/Policies`.
+Dit document beschrijft wat elke rol mag. De bron van waarheid in code is
+`OrganizationRole::permissions()` (rollen → `OrganizationPermission`),
+`App\Domain\Access\PropertyAccess` (woningtoegang) en de policies in `app/Policies`.
 Iedere controle gebeurt server-side; de frontend verbergt alleen knoppen.
 
 ## 1. Organisatierollen
@@ -16,7 +17,7 @@ Iedere controle gebeurt server-side; de frontend verbergt alleen knoppen.
 | technician | Technicus     | Ziet eigen toegewezen werk (Sprint 8)     |
 | viewer     | Alleen-lezen  | Raadplegen                                |
 
-## 2. Matrix (Sprint 1)
+## 2. Organisatiematrix
 
 | Actie                                        | owner | admin | manager | technician | viewer |
 | -------------------------------------------- | :---: | :---: | :-----: | :--------: | :----: |
@@ -29,21 +30,51 @@ Iedere controle gebeurt server-side; de frontend verbergt alleen knoppen.
 | Rol van een lid wijzigen                     |  ✅   |  ✅¹  |   ❌    |     ❌     |   ❌   |
 | Lid verwijderen                              |  ✅   |  ✅¹  |   ❌    |     ❌     |   ❌   |
 | Organisatie verlaten                         |  ✅²  |  ✅   |   ✅    |     ✅     |   ✅   |
+| Gedeelde woning aanvaarden voor organisatie³ |  ✅   |  ✅   |   ❌    |     ❌     |   ❌   |
+| Gedeelde woningen bekijken                   |  ✅   |  ✅   |   ✅    |     ❌⁴    |   ✅   |
+| Gedeelde woning bewerken (bij grant Bewerken)|  ✅   |  ✅   |   ✅    |     ❌⁴    |   ❌   |
 
 ¹ Niet voor owners of owner-uitnodigingen.
 ² Niet als laatste owner.
+³ Alleen de contactpersoon naar wie de uitnodiging gestuurd is.
+⁴ Technici krijgen toegang alleen via toegewezen werkorders (Sprint 8), nooit via een grant.
 
-## 3. Vaste regels
+Permissie-identifiers (`OrganizationPermission`): `organization.update`,
+`organization.manage_members`, `properties.accept_access`, `properties.view_shared`,
+`properties.edit_shared`.
+
+## 3. Woningmatrix
+
+| Actie                                   | Eigenaar | Gezinslid / bewoner / huurder | Organisatie met grant¹ | Iemand anders |
+| --------------------------------------- | :------: | :---------------------------: | :--------------------: | :-----------: |
+| Woning bekijken                         |    ✅    |              ✅               |           ✅           |    ❌ (404)   |
+| Woning bewerken                         |    ✅    |           ❌ (403)            | alleen bij *Bewerken*  |    ❌ (404)   |
+| Eigenaars en bewoners zien              |    ✅    |      ✅ (geen e-mail)²        |           ❌           |       ❌      |
+| Mede-eigenaar of bewoner uitnodigen     |    ✅    |              ❌               |           ❌           |       ❌      |
+| Eigenaar of bewoner verwijderen         |    ✅    |              ❌               |           ❌           |       ❌      |
+| Woning delen met bedrijf / intrekken    |    ✅    |              ❌               |           ❌           |       ❌      |
+| Eigen toegang opgeven                   |   ✅³    |              ✅               |           ❌⁴          |       --      |
+
+¹ Plus de organisatierol uit §2, en alleen in de context van die organisatie.
+² Je ziet alleen je eigen e-mailadres.
+³ Niet als laatste eigenaar.
+⁴ Alleen de eigenaar trekt de toegang van een bedrijf in.
+
+## 4. Vaste regels
 
 - Er is altijd minstens één actieve owner (`GuardsLastOwner`, met rijvergrendeling).
 - Niemand wijzigt de eigen rol of verwijdert zichzelf via ledenbeheer; daarvoor dient "verlaten".
 - Een verwijderd lid verliest de toegang bij de eerstvolgende request.
 - Records (leden, uitnodigingen) van een andere organisatie geven **404**, niet 403.
-- Een organisatie krijgt nooit toegang tot woningen via een lidmaatschap alleen
-  (woningtoegang volgt in Sprint 2 via access grants).
+- Een organisatie krijgt nooit toegang tot woningen via een lidmaatschap alleen, alleen via een
+  actieve grant die een eigenaar gaf en een eigenaar of beheerder van de organisatie aanvaardde.
+- Een ingetrokken of verlopen grant werkt niet meer vanaf de eerstvolgende request.
+- Een woning heeft altijd minstens één eigenaar.
+- Records van een andere woning (eigenaars, leden, uitnodigingen, grants) geven **404**.
 
-## 4. Nog niet geïmplementeerd
+## 5. Nog niet geïmplementeerd
 
 - Platformadmin-rol en admin-omgeving.
-- Fijnmazige permissies per rol (Sprint 2).
-- Woningrollen (eigenaar, medebewoner, ...) en access grants (Sprint 2).
+- Delen per installatie of document (Sprint 4 en 5).
+- Werkordertoegang voor technici (Sprint 8).
+- Een bedrijf dat zelf de toegang tot een woning opgeeft.

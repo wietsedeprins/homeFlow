@@ -7,6 +7,7 @@ use App\Domain\Organizations\OrganizationContext;
 use App\Http\Controllers\Controller;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
+use App\Support\MasksEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -51,7 +52,7 @@ class AcceptInvitationController extends Controller
             'invitation' => [
                 'organizationName' => $invitation->organization->name,
                 'roleLabel' => $invitation->role->label(),
-                'email' => $this->maskEmail($invitation->email),
+                'email' => MasksEmail::mask($invitation->email),
                 'expiresAt' => $invitation->expires_at->toIso8601String(),
             ],
         ]);
@@ -65,13 +66,5 @@ class AcceptInvitationController extends Controller
         $context->switchTo($user, $membership->organization);
 
         return redirect()->route('dashboard')->with('success', "Welkom bij {$membership->organization->name}!");
-    }
-
-    /** "jan.peeters@example.com" -> "j*********@example.com" */
-    private function maskEmail(string $email): string
-    {
-        [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
-
-        return Str::substr($local, 0, 1).str_repeat('*', max(Str::length($local) - 1, 1)).'@'.$domain;
     }
 }
