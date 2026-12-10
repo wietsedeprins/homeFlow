@@ -1,0 +1,14 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    # Start strict while the codebase is small; do not lower without an ADR.
+    level: max
+    paths:
+        - app
+        - bootstrap/app.php
+        - config
+        - database
+        - routes
+    # Pest tests are not analysed: PHPStan cannot infer the bound $this in Pest closures.
+    tmpDir: storage/framework/cache/phpstan

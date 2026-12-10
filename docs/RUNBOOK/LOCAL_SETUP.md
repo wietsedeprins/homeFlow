@@ -49,6 +49,7 @@ De app draait op <http://localhost:8000>.
 
 ```bash
 composer run lint        # Pint, PHP code style
+composer run analyse     # Larastan/PHPStan, level max
 php artisan test         # Pest, tegen PostgreSQL-database homeflow_testing
 npm run typecheck        # vue-tsc
 npm run lint             # ESLint

@@ -61,6 +61,9 @@ jobs:
             - name: Code style (Pint)
               run: vendor/bin/pint --test
 
+            - name: Static analysis (Larastan)
+              run: composer run analyse -- --no-progress --error-format=github
+
             - name: Dependency audit
               run: composer audit
 

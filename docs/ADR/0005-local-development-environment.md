@@ -30,6 +30,7 @@ Vastgelegde versies bij initialisatie:
 | Tailwind CSS       | 4.x                     |
 | Vite               | 8.x                     |
 | Pest               | 4.x                     |
+| Larastan / PHPStan | 3.x / 2.x, level `max`  |
 | PostgreSQL         | 17                      |
 | Redis              | 7                       |
 | Node               | 22 LTS                  |
@@ -43,4 +44,6 @@ organisatiecontext) vooraf zou nemen.
 - Ontwikkelaars hebben PHP 8.3+ met `pdo_pgsql` en `redis` en Node 22 lokaal nodig.
 - Lokale omgeving verschilt van productie (geen PHP-container); de productie-image
   moet in staging gevalideerd worden.
-- Static analysis (Larastan) is nog niet toegevoegd; zie openstaande punten in README.
+- Static analysis draait met Larastan op level `max` over `app`, `config`, `database`,
+  `routes` en `bootstrap/app.php`. Pest-tests worden niet geanalyseerd omdat PHPStan het
+  gebonden `$this` in Pest-closures niet kent.

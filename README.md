@@ -27,7 +27,7 @@ Volledige instructies: [docs/RUNBOOK/LOCAL_SETUP.md](docs/RUNBOOK/LOCAL_SETUP.md
 ## Controles
 
 ```bash
-composer run lint && php artisan test
+composer run lint && composer run analyse && php artisan test
 npm run typecheck && npm run lint && npm run format:check && npm run build
 ```
 
