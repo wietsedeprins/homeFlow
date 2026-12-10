@@ -16,6 +16,10 @@ jobs:
     backend:
         name: Backend (PHP ${{ matrix.php }})
         runs-on: ubuntu-latest
+        env:
+            # In CI the services are published on the runner, not reachable by Docker service name.
+            DB_HOST: 127.0.0.1
+            REDIS_HOST: 127.0.0.1
         strategy:
             fail-fast: false
             matrix:

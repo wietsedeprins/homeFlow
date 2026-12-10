@@ -119,6 +119,7 @@ aangemaakt bij de eerste start van de `pgsql`-container
 
 | Symptoom                                        | Oplossing                                                         |
 | ----------------------------------------------- | ----------------------------------------------------------------- |
+| `RedisException: Connection refused` of database-fout in de browser | In `.env` moet `DB_HOST=pgsql` en `REDIS_HOST=redis` staan (niet `127.0.0.1`). Daarna `make restart`. |
 | `port is already allocated`                     | Andere poort in `.env` (zie stap 1.5) of het andere programma stoppen. |
 | `Cannot connect to the Docker daemon`           | Docker Desktop starten en wachten tot het "running" is.           |
 | Pagina blijft wit na `make dev`                 | `make down` en daarna `make up` (ruimt `public/hot` op).          |

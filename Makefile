@@ -9,13 +9,14 @@ RUN     := $(COMPOSE) run --rm --no-deps app
 EXEC    := $(COMPOSE) exec app
 
 .DEFAULT_GOAL := help
-.PHONY: help setup up down restart logs ps shell dev test check fresh destroy
+.PHONY: help setup up down restart logs ps shell dev test check fresh destroy env-check
 
 help: ## Toon alle commando's
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-10s %s\n", $$1, $$2}'
 
 setup: ## Eerste installatie: images bouwen, dependencies, .env, database, frontend
 	@test -f .env || cp .env.example .env
+	@$(MAKE) --no-print-directory env-check
 	$(COMPOSE) build
 	$(COMPOSE) up -d pgsql redis
 	$(RUN) composer install --no-interaction
@@ -27,7 +28,18 @@ setup: ## Eerste installatie: images bouwen, dependencies, .env, database, front
 	@echo ""
 	@echo "HomeFlow draait op http://localhost:$${APP_PORT:-8000}"
 
-up: ## Start de omgeving
+env-check: # Inside Docker, database and Redis are reached by service name, not 127.0.0.1
+	@if grep -Eq '^(DB_HOST|REDIS_HOST)=(127\.0\.0\.1|localhost)$$' .env; then \
+		echo ""; \
+		echo "Je .env verwijst nog naar 127.0.0.1. In Docker moet dat de servicenaam zijn:"; \
+		echo "  DB_HOST=pgsql"; \
+		echo "  REDIS_HOST=redis"; \
+		echo "Pas .env aan (of verwijder .env om hem opnieuw te laten aanmaken) en probeer opnieuw."; \
+		echo ""; \
+		exit 1; \
+	fi
+
+up: env-check ## Start de omgeving
 	$(COMPOSE) up -d
 	@echo "HomeFlow draait op http://localhost:$${APP_PORT:-8000}"
 
