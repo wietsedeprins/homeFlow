@@ -132,6 +132,21 @@ versleuteld op de queue gezet en noemen het adres van de woning niet.
 -   Rate limiting.
 -   Geen persoonsgegevens in QR-queryparameters.
 
+**Stand Sprint 6 (ADR 0010):**
+
+- De token is 256 bits uit `random_bytes`, base64url, en nooit een id.
+- De database bewaart een SHA-256-hash om te zoeken en een met `APP_KEY` versleutelde kopie om
+  opnieuw af te drukken. Geen van beide staat in API-output of logs.
+- De publieke pagina `/q/{token}` toont alleen de categorie: geen naam, adres, serienummer of
+  documenten.
+- Ongeldig, ingetrokken of gearchiveerd: dezelfde 404-pagina.
+- Headers: `no-referrer`, `noindex` en `no-store`. Rate limit: 30 per minuut per IP.
+- Intrekken en vernieuwen werken bij de eerstvolgende scan. Er is één actieve code per
+  installatie, afgedwongen door de database.
+- Scans: alleen een teller en het laatste tijdstip, geen IP-adres.
+- Openen vraagt aanmelden en de gewone `AssetPolicy`. Zonder toegang krijg je 403 zonder
+  gegevens.
+
 ## 7. Logging en audit
 
 Audit events voor: - Login/security events. - Grant aangemaakt,

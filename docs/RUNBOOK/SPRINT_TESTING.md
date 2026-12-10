@@ -969,3 +969,140 @@ make demo
 ```bash
 make down
 ```
+
+## Sprint 6 -- QR-codes
+
+**Doel:** controleren dat een QR-code een onvoorspelbare token bevat, dat de publieke pagina geen
+privégegevens toont en dat een ingetrokken of vernieuwde code meteen niet meer werkt (ADR 0010).
+
+### 1. Voorbereiden
+
+```bash
+cd homeFlow
+```
+
+```bash
+git checkout main
+```
+
+```bash
+git pull
+```
+
+`make setup` installeert de afhankelijkheden en voert de nieuwe migration uit:
+
+```bash
+make setup
+```
+
+Demodata laden. Dit **leegt de lokale database**:
+
+```bash
+make demo
+```
+
+Nieuw in de demodata: de installatie *Warmtepomp* op *Ons huis* heeft een QR-code, aangemaakt
+door Demo Installaties.
+
+Let op: de QR-code bevat de URL uit `APP_URL` (`http://localhost:8000`). Je gsm kan die niet
+openen. Scan dus niet met je telefoon, maar gebruik de link **Scanpagina bekijken** op de
+installatiepagina.
+
+### 2. Automatische controles
+
+```bash
+make check
+```
+
+✅ Verwacht: alles groen, Pest meldt `263 passed`.
+
+De token staat niet leesbaar in de database:
+
+```bash
+docker compose exec pgsql psql -U homeflow -d homeflow -c "select left(token_hash, 12) as hash, left(token_encrypted, 20) as versleuteld, scan_count, revoked_at from asset_qr_codes;"
+```
+
+✅ Je ziet een hash en een versleutelde waarde (begint met `eyJ`), nooit de token van 43 tekens
+uit de link.
+
+### 3. Handmatige tests in de browser
+
+**A. QR-code bekijken en afdrukken**
+
+1. Meld aan als `home@homeflow.test` (Henk) en open *Ons huis* → *Warmtepomp*.
+   ✅ Sectie **QR-code**:
+   - een QR-afbeelding;
+   - "Aangemaakt op …" en "0 scans";
+   - de knoppen **Afdrukken**, **Download SVG**, **Vernieuwen** en **Intrekken**, en de link
+     **Scanpagina bekijken**.
+2. Klik **Afdrukken**.
+   ✅ Een etiket met de QR-code en *Warmtepomp*, zonder adres. Klik **Afdrukken** en kies
+   "Bewaar als PDF". ✅ Je krijgt een PDF met het etiket.
+3. Ga terug en klik **Download SVG**. ✅ Je downloadt `qr-warmtepomp.svg`; open het in Safari.
+4. Optioneel: scan de QR-code op je scherm met de camera van je Mac (Fotolader of een QR-app).
+   ✅ De link eindigt op `/q/` plus 43 willekeurige tekens. Er staat geen nummer of id in.
+
+**B. Publieke pagina**
+
+1. Klik met de rechtermuisknop op **Scanpagina bekijken** → *Kopieer link*. Open een
+   privévenster (niet aangemeld) en plak de link.
+   ✅ Je ziet *Warmtepomp*, "Een installatie geregistreerd in HomeFlow." en de knop **Aanmelden en
+   openen**. Je ziet geen adres, geen merk of serienummer, geen namen en geen documenten.
+2. Klik **Aanmelden en openen** en meld aan als `familie@homeflow.test` (Fien).
+   ✅ Je komt meteen op de installatiepagina *Warmtepomp*. Er is geen sectie **QR-code**: Fien
+   mag die niet beheren.
+3. Ververs als Henk de installatiepagina. ✅ Het aantal scans is gestegen en "laatst op …"
+   verschijnt.
+
+**C. Vernieuwen en intrekken**
+
+1. Bewaar de link uit B.1. Klik als Henk **Vernieuwen** → bevestig.
+   ✅ "Er is een nieuwe QR-code gemaakt. De oude werkt niet meer." De QR-afbeelding is anders.
+2. Open de oude link in het privévenster. ✅ "QR-code niet geldig".
+3. Klik **Intrekken** → bevestig. ✅ "De QR-code is ingetrokken en werkt niet meer." Je ziet nu
+   de knop **QR-code aanmaken**.
+4. Open de nieuwe link (van stap 1). ✅ "QR-code niet geldig".
+5. Klik **QR-code aanmaken**. ✅ Een nieuwe QR-code met 0 scans.
+
+**D. Bedrijf met grant *Bewerken***
+
+1. Meld aan als `eigenaar@homeflow.test` (Olivia) en open *Ons huis* → *Warmtepomp*.
+   ✅ Olivia ziet de sectie **QR-code** en kan afdrukken, vernieuwen en intrekken.
+
+**E. Audit log**
+
+```bash
+docker compose exec pgsql psql -U homeflow -d homeflow -c "select event, metadata from audit_logs where event like 'qr_code.%' order by created_at desc limit 6;"
+```
+
+✅ Je ziet:
+- `qr_code.created` met `renewed`;
+- `qr_code.revoked` met reden `renewed` of `revoked`;
+- nergens een token.
+
+### 4. Negatieve tests
+
+Bewaar eerst de link van de actieve QR-code (**Scanpagina bekijken**) en de URL van de
+installatiepagina *Warmtepomp*.
+
+| # | Test | ✅ Verwacht |
+| - | ---- | ---------- |
+| 1 | Verander in de QR-link één teken van de token | "QR-code niet geldig" |
+| 2 | Open `http://localhost:8000/q/1` | 404 |
+| 3 | Als `ander@homeflow.test` de QR-link openen en **Installatie openen** klikken | "Je bent aangemeld, maar je hebt geen toegang tot deze woning.", zonder gegevens |
+| 4 | Als `technicus@homeflow.test` de QR-link openen en **Installatie openen** klikken | Dezelfde melding: geen toegang |
+| 5 | Als Fien de URL van *Warmtepomp* + `/qr-code/print` openen | 403 |
+| 6 | Als `ander@homeflow.test` de URL van *Warmtepomp* + `/qr-code/print` openen | 404 |
+| 7 | Henk archiveert *Warmtepomp*; open de QR-link | "QR-code niet geldig". Herstel *Warmtepomp* daarna: de code werkt weer |
+| 8 | Henk trekt de grant van *Demo Installaties* in; Olivia ververst *Warmtepomp* | 404 |
+| 9 | Ververs de publieke QR-link 31 keer snel na elkaar | De 31e keer: "Too Many Requests" (429). Na een minuut werkt het weer |
+
+### 5. Opruimen
+
+```bash
+make demo
+```
+
+```bash
+make down
+```

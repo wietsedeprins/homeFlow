@@ -7,8 +7,10 @@ use App\Domain\Documents\DocumentSettings;
 use App\Domain\Organizations\Enums\OrganizationRole;
 use App\Domain\Properties\Actions\CreateOrganizationProperty;
 use App\Domain\Properties\Enums\PropertyRole;
+use App\Domain\QrCodes\Actions\ManageQrCode;
 use App\Models\Asset;
 use App\Models\AssetCategory;
+use App\Models\AssetQrCode;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Organization;
@@ -231,5 +233,16 @@ class DatabaseSeeder extends Seeder
             'original_filename' => 'offerte-ketel.pdf',
             'uploaded_by_user_id' => $homeowner->id,
         ]);
+
+        // Sprint 6: a QR code on the heat pump (random token; see the installation page).
+        $token = ManageQrCode::newToken();
+        $qr = new AssetQrCode;
+        $qr->asset_id = $heatPump->id;
+        $qr->property_id = $house->id;
+        $qr->token_hash = AssetQrCode::hashToken($token);
+        $qr->token_encrypted = $token;
+        $qr->created_by_user_id = $owner->id;
+        $qr->created_by_organization_id = $installer->id;
+        $qr->save();
     }
 }

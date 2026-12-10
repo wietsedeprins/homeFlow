@@ -1,6 +1,6 @@
 # HomeFlow -- Rollen en permissies
 
-**Versie:** Sprint 5 · **Datum:** 10 december 2026
+**Versie:** Sprint 6 · **Datum:** 10 december 2026
 
 Dit document beschrijft wat elke rol mag. De bron van waarheid in code is
 `OrganizationRole::permissions()` (rollen → `OrganizationPermission`),
@@ -71,6 +71,9 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 | Documenten bekijken en downloaden⁷      |    ✅    |      ✅ (niet *alleen eigenaars*) | ✅ (niet *alleen eigenaars*)⁸ | ❌ (404) |
 | Document opladen, wijzigen, archiveren⁹ |    ✅    |           ❌ (403)            | alleen bij *Bewerken*  |    ❌ (404)   |
 | Document definitief verwijderen         |   ✅¹⁰   |           ❌ (403)            |        ❌ (403)        |    ❌ (404)   |
+| QR-code zien, afdrukken, intrekken¹¹    |    ✅    |      ❌ (403, niet getoond)   | alleen bij *Bewerken*  |    ❌ (404)   |
+| QR-code aanmaken of vernieuwen¹¹        |    ✅    |           ❌ (403)            | alleen bij *Bewerken*  |    ❌ (404)   |
+| Publieke QR-pagina (zonder aanmelden)   |    ✅    |              ✅               |           ✅           |  ✅ (minimaal)¹² |
 
 ¹ Plus de organisatierol uit §2, en alleen in de context van die organisatie.
 ² Je ziet alleen je eigen e-mailadres.
@@ -86,6 +89,10 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 ⁹ Niet bij een gearchiveerde woning. Een gearchiveerd document moet eerst hersteld worden.
 ¹⁰ Alleen voor een gearchiveerd document, niet bij een gearchiveerde woning. Het bestand wordt
   gewist; de metadata en het auditlog blijven.
+¹¹ Niet bij een gearchiveerde woning. Aanmaken of vernieuwen niet voor een gearchiveerde
+  installatie; intrekken wel (ADR 0010).
+¹² Toont alleen dat het een HomeFlow-installatie is en de categorie. Openen vraagt aanmelden en
+  toegang tot de woning.
 
 ## 4. Vaste regels
 
@@ -101,6 +108,7 @@ Permissie-identifiers (`OrganizationPermission`): `organization.update`,
 - Een gearchiveerde woning is alleen-lezen en onzichtbaar voor organisaties, behalve de steward.
 - Records van een andere woning (eigenaars, leden, uitnodigingen, grants, installaties) geven **404**.
 - Een installatie geeft nooit eigen toegang: rechten volgen altijd de woning.
+- Een QR-code geeft nooit toegang: wie scant, moet zich aanmelden en de woning mogen zien.
 - Een document geeft nooit eigen toegang: de woning beslist, de zichtbaarheid van het document
   kan alleen verder beperken (ADR 0009).
 

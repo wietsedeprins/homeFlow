@@ -49,6 +49,11 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(120)->by($user instanceof User ? $user->id : $request->ip());
         });
 
+        // Public QR pages (Sprint 6): enough for a person scanning, stops token guessing.
+        RateLimiter::for('qr-scan', function (Request $request) {
+            return Limit::perMinute(30)->by($request->ip());
+        });
+
         RateLimiter::for('invitation-token', function (Request $request) {
             return Limit::perMinute(20)->by($request->ip());
         });
