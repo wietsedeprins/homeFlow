@@ -42,6 +42,6 @@ class DemoRequest extends Model
     /** @return Builder<self> */
     public function prunable(): Builder
     {
-        return static::query()->where('created_at', '<', now()->subDays(config()->integer('homeflow.marketing.retention_days')));
+        return DemoRequest::query()->where('created_at', '<', now()->subDays(config()->integer('homeflow.marketing.retention_days')));
     }
 }
