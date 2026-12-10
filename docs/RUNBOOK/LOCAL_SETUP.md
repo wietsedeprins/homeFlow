@@ -14,9 +14,13 @@ en Node zitten in de app-container. Motivatie: [ADR 0005](../ADR/0005-local-deve
 | `vite`    | Vite-devserver, optioneel (`make dev`) | <http://localhost:5173>    |
 | `pgsql`   | PostgreSQL 17                          | `127.0.0.1:5432`           |
 | `redis`   | Redis 7                                | `127.0.0.1:6379`           |
+| `mailpit` | Vangt alle uitgaande mail op           | <http://localhost:8025>    |
 
-Mail wordt naar de log geschreven (`storage/logs/laravel.log`). Bestanden gaan naar de
-private lokale disk `storage/app/private`.
+Alle mail (verificatie, wachtwoordreset, uitnodigingen) gaat naar **Mailpit**; er wordt
+niets echt verstuurd. Bestanden gaan naar de private lokale disk `storage/app/private`.
+
+Demogebruikers (wachtwoord `password`) laad je met `make demo`, zie
+[SPRINT_TESTING.md](SPRINT_TESTING.md).
 
 ## 1. Eenmalig: Docker installeren op macOS
 

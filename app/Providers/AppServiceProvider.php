@@ -2,23 +2,42 @@
 
 namespace App\Providers;
 
+use App\Domain\Organizations\OrganizationContext;
+use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        //
+        // One instance per request (also correct under long-running workers).
+        $this->app->scoped(OrganizationContext::class);
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        //
+        // Fail loudly in development on lazy loading, silently discarded attributes and
+        // missing attributes, instead of hiding bugs.
+        Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Length over composition rules (NIST SP 800-63B). Breached-password checks follow
+        // once an external lookup is approved (privacy decision).
+        Password::defaults(fn () => Password::min(12)->max(255));
+
+        RateLimiter::for('invitations', function (Request $request) {
+            $user = $request->user();
+
+            return Limit::perHour(30)->by($user instanceof User ? $user->id : $request->ip());
+        });
+
+        // Invitation links carry a 64-character random token; this only slows down guessing.
+        RateLimiter::for('invitation-token', function (Request $request) {
+            return Limit::perMinute(20)->by($request->ip());
+        });
     }
 }

@@ -19,6 +19,8 @@ x-app: &app
             condition: service_healthy
         redis:
             condition: service_healthy
+        mailpit:
+            condition: service_started
 
 services:
     app:
@@ -41,6 +43,13 @@ services:
             - '127.0.0.1:${VITE_PORT:-5173}:5173'
         environment:
             VITE_DEV_SERVER_IN_DOCKER: 'true'
+
+    # Catches all outgoing mail locally. Web UI: http://localhost:8025
+    mailpit:
+        image: axllent/mailpit:v1.27
+        restart: unless-stopped
+        ports:
+            - '127.0.0.1:${FORWARD_MAILPIT_UI_PORT:-8025}:8025'
 
     pgsql:
         image: postgres:17-alpine
