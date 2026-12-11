@@ -122,7 +122,7 @@ class DocumentController extends Controller
 
     public function download(Request $request, Property $property, Document $document): StreamedResponse
     {
-        Gate::authorize('view', $document);
+        Gate::authorize('download', $document);
 
         $this->logDownload($request, $document, false);
 
@@ -135,7 +135,7 @@ class DocumentController extends Controller
      */
     public function preview(Request $request, Property $property, Document $document): StreamedResponse
     {
-        Gate::authorize('view', $document);
+        Gate::authorize('download', $document);
         abort_unless($document->isPreviewable(), 404);
 
         $this->logDownload($request, $document, true);

@@ -9,7 +9,7 @@ RUN     := $(COMPOSE) run --rm --no-deps app
 EXEC    := $(COMPOSE) exec app
 
 .DEFAULT_GOAL := help
-.PHONY: help setup up down restart logs ps shell dev test check fresh demo destroy env-check
+.PHONY: help setup up down restart logs ps shell dev test check fresh demo destroy env-check marketing
 
 help: ## Toon alle commando's
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-10s %s\n", $$1, $$2}'
@@ -88,3 +88,10 @@ demo: ## Database leegmaken en vullen met demogebruikers (wachtwoord: password)
 destroy: ## Alles verwijderen, ook database- en Redis-volumes (lokale data weg)
 	$(COMPOSE) --profile dev down -v
 	@rm -f public/hot
+
+marketing: ## Start de marketingsite (ADR 0018) op http://localhost:5174
+	docker run --rm -it --user $(HOST_UID):$(HOST_GID) -e HOME=/tmp \
+		-e VITE_APP_URL=http://localhost:$${APP_PORT:-8000} \
+		-v "$(CURDIR)/marketing:/site" -w /site -p 127.0.0.1:5174:5174 \
+		node:22-trixie-slim sh -c "npm ci --no-audit --no-fund && npm run dev -- --host 0.0.0.0 --port 5174 --strictPort"
+

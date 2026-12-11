@@ -30,6 +30,21 @@ class DocumentPolicy
         return $this->documents->canView($user, $document) ? Response::allow() : Response::denyAsNotFound();
     }
 
+    /**
+     * Download and preview: whoever may view it, but only once the malware scan found it clean
+     * (ADR 0017). 423 Locked tells the user to try again later instead of hiding the document.
+     */
+    public function download(User $user, Document $document): Response
+    {
+        if (! $this->documents->canView($user, $document)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $document->isAvailable()
+            ? Response::allow()
+            : Response::denyWithStatus(423, 'Dit document is nog niet vrijgegeven door de malwarecontrole.');
+    }
+
     public function create(User $user, Property $property): Response
     {
         if ($this->access->canEdit($user, $property)) {

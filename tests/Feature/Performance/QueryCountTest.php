@@ -62,10 +62,16 @@ function queriesPerPage(User $user, array $urls): array
     return $counts;
 }
 
-function growDemoData(Organization $company, User $homeowner): Property
+/**
+ * @return array{0: Property, 1: Property} a home with 3 installations and one with 23
+ */
+function growDemoData(Organization $company, User $homeowner): array
 {
+    $grown = [];
+
     for ($i = 0; $i < 25; $i++) {
         [$property] = propertyWithOwner($i < 5 ? $homeowner : null);
+        $grown[] = $property;
         shareWith($property, $company, AccessPermission::Edit);
         Asset::factory()->count(3)->for($property)->create();
         $customer = Customer::factory()->for($company)->create();
@@ -73,17 +79,19 @@ function growDemoData(Organization $company, User $homeowner): Property
         WorkOrder::factory()->for($company)->for($property)->create();
     }
 
-    $busy = Property::query()->latest('created_at')->firstOrFail();
+    // Pick the homes explicitly: created_at has second precision, so "latest" could also return
+    // a demo home with more relations, which made the comparison below flaky.
+    [$quiet, $busy] = [$grown[23], $grown[24]];
     Asset::factory()->count(20)->for($busy)->create();
 
-    return $busy;
+    return [$quiet, $busy];
 }
 
 it('keeps the number of queries per page constant as the data grows', function () {
     $before = queriesPerPage($this->manager, QUERY_COUNT_PAGES);
     $homeBefore = queriesPerPage($this->homeowner, ['/dashboard', '/properties']);
 
-    $busy = growDemoData($this->company, $this->homeowner);
+    [$quiet, $busy] = growDemoData($this->company, $this->homeowner);
 
     $after = queriesPerPage($this->manager, QUERY_COUNT_PAGES);
     $homeAfter = queriesPerPage($this->homeowner, ['/dashboard', '/properties']);
@@ -98,8 +106,7 @@ it('keeps the number of queries per page constant as the data grows', function (
     }
 
     // The detail page of a home with 23 installations needs no more queries than one with 3.
-    $quiet = Asset::query()->where('property_id', '!=', $busy->id)->latest('created_at')->firstOrFail()->property_id;
-    $quietCount = queriesPerPage($this->manager, ["/properties/{$quiet}"]);
+    $quietCount = queriesPerPage($this->manager, ["/properties/{$quiet->id}"]);
     $busyCount = queriesPerPage($this->manager, ["/properties/{$busy->id}"]);
     expect(array_sum($busyCount) - array_sum($quietCount))->toBeLessThanOrEqual(3)
         ->and(array_sum($busyCount))->toBeLessThanOrEqual(QUERY_COUNT_MAX);

@@ -128,10 +128,33 @@ function purge(): void {
                     class="block rounded-md border border-slate-300 px-4 py-2 text-center text-sm font-semibold text-slate-800 hover:bg-slate-50"
                     >Openen in nieuw tabblad</a
                 >
-                <p v-if="!document.isPreviewable" class="text-sm text-slate-600">
+                <p
+                    v-if="document.scanStatus === 'pending'"
+                    role="status"
+                    class="rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-700"
+                >
+                    We controleren dit bestand op malware. Dat duurt meestal minder dan een minuut; vernieuw de pagina
+                    straks.
+                </p>
+                <p
+                    v-else-if="document.scanStatus === 'infected'"
+                    role="alert"
+                    class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-900"
+                >
+                    In dit bestand is malware gevonden. We hebben het bestand verwijderd; niemand kan het openen.
+                </p>
+                <p
+                    v-else-if="document.scanStatus === 'failed'"
+                    role="alert"
+                    class="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900"
+                >
+                    De malwarecontrole van dit bestand is mislukt. Het blijft geblokkeerd tot een nieuwe controle lukt.
+                </p>
+                <p v-else-if="!document.isPreviewable" class="text-sm text-slate-600">
                     Voor dit bestandstype is geen voorbeeld beschikbaar. Download het om het te bekijken.
                 </p>
                 <a
+                    v-if="document.isAvailable"
                     :href="`${base}/download`"
                     class="block rounded-md bg-teal-700 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-teal-800"
                     >Downloaden</a

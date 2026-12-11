@@ -24,8 +24,9 @@ use App\Http\Controllers\Properties\PropertyController;
 use App\Http\Controllers\Properties\PropertyPeopleController;
 use App\Http\Controllers\QrCodes\AssetQrCodeController;
 use App\Http\Controllers\QrCodes\QrScanController;
+use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\WorkOrders\WorkOrderController;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -37,6 +38,11 @@ Route::get('/', fn () => Inertia::render('Welcome'))->name('home');
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    // Two-factor authentication (ADR 0016). The page asks for the password first, so the
+    // secret and recovery codes are only shown after a recent password confirmation.
+    Route::get('/settings/security', [SecurityController::class, 'edit'])
+        ->middleware('password.confirm')
+        ->name('security.edit');
 
     // Home dashboard: property invitations for the signed-in user's own verified e-mail address.
     Route::post('/my-invitations/{invitation}/accept', [HomeInvitationController::class, 'accept'])
@@ -256,7 +262,7 @@ Route::middleware('throttle:qr-scan')->group(function () {
 
 // Payment provider webhook (ADR 0014): no session or CSRF; the payment is re-read from Mollie.
 Route::post('/webhooks/mollie', MollieWebhookController::class)
-    ->withoutMiddleware(ValidateCsrfToken::class)
+    ->withoutMiddleware(PreventRequestForgery::class)
     ->middleware('throttle:billing-webhook')
     ->name('billing.webhooks.mollie');
 

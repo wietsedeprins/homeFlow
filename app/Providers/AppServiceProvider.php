@@ -5,12 +5,16 @@ namespace App\Providers;
 use App\Domain\Billing\Gateways\FakeGateway;
 use App\Domain\Billing\Gateways\MollieGateway;
 use App\Domain\Billing\Gateways\PaymentGateway;
+use App\Domain\Documents\Scanning\ClamdScanner;
+use App\Domain\Documents\Scanning\FakeScanner;
+use App\Domain\Documents\Scanning\MalwareScanner;
 use App\Domain\Organizations\OrganizationContext;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -36,10 +40,29 @@ class AppServiceProvider extends ServiceProvider
 
             return $this->app->make(FakeGateway::class);
         });
+
+        // Malware scanner (ADR 0017). The fake scanner never runs in production.
+        $this->app->singleton(MalwareScanner::class, function (): MalwareScanner {
+            if (config('homeflow.malware.driver') === 'clamav') {
+                return new ClamdScanner(
+                    config()->string('homeflow.malware.clamav.host'),
+                    config()->integer('homeflow.malware.clamav.port'),
+                    config()->integer('homeflow.malware.clamav.timeout'),
+                );
+            }
+
+            if ($this->app->isProduction()) {
+                throw new \RuntimeException('HOMEFLOW_MALWARE_DRIVER=fake is not allowed in production.');
+            }
+
+            return new FakeScanner;
+        });
     }
 
     public function boot(): void
     {
+        self::pinRootUrl($this->app->environment(['production', 'staging']));
+
         // Fail loudly in development on lazy loading, silently discarded attributes and
         // missing attributes, instead of hiding bugs.
         Model::shouldBeStrict(! $this->app->isProduction());
@@ -47,6 +70,14 @@ class AppServiceProvider extends ServiceProvider
         // Length over composition rules (NIST SP 800-63B). Breached-password checks follow
         // once an external lookup is approved (privacy decision).
         Password::defaults(fn () => Password::min(12)->max(255));
+
+        // Public marketing API (ADR 0018): per IP, plus a global cap on demo requests so a
+        // botnet cannot flood the sales inbox.
+        RateLimiter::for('marketing-read', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
+        RateLimiter::for('demo-requests', fn (Request $request) => [
+            Limit::perHour(5)->by('demo:'.$request->ip()),
+            Limit::perDay(200)->by('demo:all'),
+        ]);
 
         RateLimiter::for('invitations', function (Request $request) {
             $user = $request->user();
@@ -85,5 +116,23 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('invitation-token', function (Request $request) {
             return Limit::perMinute(20)->by($request->ip());
         });
+    }
+
+    /**
+     * Links in e-mails (password reset, verification, invitations) always point to APP_URL, never
+     * to whatever Host or X-Forwarded-Host header a request carried (pentest finding PT-02).
+     */
+    public static function pinRootUrl(bool $enabled): void
+    {
+        if (! $enabled) {
+            return;
+        }
+
+        $url = config()->string('app.url');
+        URL::forceRootUrl($url);
+
+        if (str_starts_with($url, 'https://')) {
+            URL::forceScheme('https');
+        }
     }
 }

@@ -46,3 +46,5 @@ op pushes naar `main`, met PostgreSQL en Redis als service containers.
 | [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) | Roadmap |
 | [docs/ADR/](docs/ADR) | Architecture Decision Records |
 | [docs/RUNBOOK/](docs/RUNBOOK) | Operationele runbooks |
+| [docs/PENTEST_REPORT.md](docs/PENTEST_REPORT.md) | Penetratietest (white-box, december 2026) |
+| [marketing/README.md](marketing/README.md) | Marketingwebsite (apart gehost) |

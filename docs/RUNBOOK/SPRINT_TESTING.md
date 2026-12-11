@@ -1992,3 +1992,223 @@ cd homeFlow && make demo
 ```bash
 make down
 ```
+
+---
+
+## Sprint 12 -- MFA, malwarescan, marketingsite en pentest
+
+**Doel:** controleren dat MFA (TOTP) werkt en verplicht is voor eigenaars en beheerders (ADR 0016),
+dat geüploade documenten pas na een malwarescan te downloaden zijn (ADR 0017), dat de aparte
+marketingsite prijzen toont en demo-aanvragen ontvangt (ADR 0018), en dat de pentest-fixes werken
+(`docs/PENTEST_REPORT.md`).
+
+> **Let op voor eerdere sprinttests:** `eigenaar@homeflow.test` en `ander@homeflow.test` moeten nu
+> bij het inloggen een MFA-code geven. De seeder geeft hen een vaste, **openbare testsleutel**
+> (alleen voor deze verzonnen lokale accounts, net zoals het wachtwoord `password`):
+>
+> - sleutel: `JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP`
+> - herstelcodes: `testcode-0001` en `testcode-0002` (elk één keer bruikbaar, tot de volgende `make demo`)
+
+### 1. Voorbereiden
+
+```bash
+cd homeFlow
+```
+
+```bash
+git checkout main
+```
+
+```bash
+git pull
+```
+
+Voeg de nieuwe instellingen toe aan je bestaande `.env` (in `.env.example` staan ze al):
+
+```bash
+printf '\nHOMEFLOW_MALWARE_DRIVER=fake\nCLAMAV_HOST=clamav\nCLAMAV_PORT=3310\nMARKETING_ORIGINS=http://localhost:5174,http://localhost:4173\nHOMEFLOW_SALES_EMAIL=sales@homeflow.test\n' >> .env
+```
+
+```bash
+grep -E "MALWARE|CLAMAV|MARKETING|SALES" .env
+```
+
+✅ Verwacht: vijf regels, elk één keer. (Staan er dubbele, verwijder dan de oudste.)
+
+`make setup` voert de drie nieuwe migrations uit (MFA-kolommen, scanstatus, demo-aanvragen):
+
+```bash
+make setup
+```
+
+```bash
+make demo
+```
+
+Zet een authenticator-app klaar (bv. Google Authenticator, Microsoft Authenticator, 1Password of
+de ingebouwde codes in macOS-wachtwoorden). Voeg een account **handmatig** toe met de sleutel
+`JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP` (type: op tijd gebaseerd), naam "HomeFlow demo".
+
+### 2. Automatische controles
+
+```bash
+make check
+```
+
+✅ Verwacht: alles groen, Pest meldt `1 skipped, 448 passed` (de overgeslagen test is dezelfde
+hersteltest als in Sprint 11).
+
+### 3. Handmatige tests in de browser
+
+**A. MFA bij inloggen**
+
+1. Open <http://localhost:8000/login> en log in als `eigenaar@homeflow.test` / `password`.
+   ✅ Je komt op de pagina **"Tweestapsverificatie"** en wordt om een code gevraagd.
+2. Typ de zescijferige code uit je authenticator-app.
+   ✅ Je komt op het dashboard.
+3. Log uit en weer in. Kies **"Een herstelcode gebruiken"** en typ `testcode-0001`.
+   ✅ Je bent ingelogd. Dezelfde herstelcode werkt daarna niet meer.
+4. Ga naar **Beveiliging** (bovenaan). Je moet eerst je wachtwoord bevestigen.
+   ✅ Je ziet "Tweestapsverificatie staat aan." en er is **geen** knop **"Uitschakelen"**: voor
+   eigenaars en beheerders is MFA verplicht. Klik **"Nieuwe herstelcodes maken"**.
+   ✅ Er verschijnen 8 nieuwe codes (alleen deze ene keer zichtbaar).
+
+**B. MFA verplicht instellen (nieuwe beheerder)**
+
+1. Log uit. Registreer een nieuw account op <http://localhost:8000/register> (verzonnen naam,
+   e-mail bv. `nieuw@homeflow.test`). Bevestig het e-mailadres via de mail in Mailpit
+   (<http://localhost:8025>).
+2. Maak een organisatie aan.
+   ✅ Je wordt meteen doorgestuurd naar **Beveiliging** (na het bevestigen van je wachtwoord) met de
+   melding "Als eigenaar of beheerder van een organisatie moet je eerst tweestapsverificatie
+   instellen." Klik je op **Woningen** of **Klanten**, dan kom je weer hier terecht.
+3. Klik **"Tweestapsverificatie instellen"**, scan de QR-code met je authenticator-app, typ de
+   code en klik **"Bevestigen en inschakelen"**.
+   ✅ Je ziet de herstelcodes. Daarna werkt de rest van de app weer.
+4. Log in als `technicus@homeflow.test` / `password`.
+   ✅ Geen code gevraagd en geen verplichting: MFA is voor technici optioneel. Op **Beveiliging**
+   kan een technicus MFA aan- en weer uitzetten.
+
+**C. Malwarescan**
+
+1. Log in als eigenaar, open een woning → **Documenten** → upload een gewone PDF.
+   ✅ Na het uploaden staat er even **"Wordt gecontroleerd"**; na het herladen (de queue scant in
+   een paar seconden) **geen** badge meer en werkt **Downloaden**.
+2. Maak een onschadelijk EICAR-testbestand (de standaard antivirustest, geen echt virus):
+
+   ```bash
+   docker compose exec app php -r 'file_put_contents("storage/app/eicar.pdf", "%PDF-1.4\n".base64_decode("WDVPIVAlQEFQWzRcUFpYNTQoUF4pN0NDKTd9JEVJQ0FSLVNUQU5EQVJELUFOVElWSVJVUy1URVNULUZJTEUhJEgrSCo=")."\n%%EOF\n");'
+   ```
+
+   Het bestand staat nu in `homeFlow/storage/app/eicar.pdf`. Upload het als document.
+   ✅ Na het herladen: badge **"Geblokkeerd: bevat malware"**, geen downloadknop. De detailpagina zegt dat het
+   bestand is tegengehouden.
+3. Kopieer op die detailpagina de documentlink en voeg `/download` toe in de adresbalk.
+   ✅ HTTP 423 ("Locked"): ook een direct verzoek wordt server-side geweigerd.
+4. ✅ In `storage/logs/laravel.log` staat een waarschuwing "Malware detected in an uploaded document", en in de
+   database een auditregel:
+
+   ```bash
+   docker compose exec app php artisan tinker --execute="echo App\Models\AuditLog::where('event','document.malware_detected')->count();"
+   ```
+
+   ✅ Verwacht: `1`.
+
+**D. Echte ClamAV (optioneel, ±1 GB download en 2–3 GB RAM)**
+
+1. Start ClamAV; de eerste keer downloadt het de virusdefinities (enkele minuten):
+
+   ```bash
+   docker compose --profile clamav up -d clamav
+   ```
+
+   ```bash
+   docker compose logs -f clamav
+   ```
+
+   Wacht tot je "socket found, clamd started" ziet en stop het volgen met Ctrl+C.
+2. Zet in `.env` `HOMEFLOW_MALWARE_DRIVER=clamav` en herstart de queue:
+
+   ```bash
+   make restart
+   ```
+
+3. Herhaal C.1 en C.2.
+   ✅ Hetzelfde resultaat, nu met echte virusdefinities (signatuur `Eicar-Test-Signature`).
+4. Stop ClamAV (`docker compose stop clamav`) en upload nog een PDF.
+   ✅ Het document blijft **"Wordt gecontroleerd"** en na de laatste poging **"Controle mislukt"**:
+   bij een storing wordt nooit iets doorgelaten (fail-closed).
+5. Zet daarna `HOMEFLOW_MALWARE_DRIVER=fake` terug en voer `make restart` uit.
+
+**E. Marketingsite**
+
+1. Start de site in een tweede terminalvenster (laat het open):
+
+   ```bash
+   make marketing
+   ```
+
+2. Open <http://localhost:5174>.
+   ✅ Een Nederlandstalige pagina met uitleg over HomeFlow Home en Pro. Bij **Prijzen** staan
+   Starter en Pro met de prijzen uit de app (dezelfde als in Sprint 10) en "14 dagen gratis proberen".
+   Er staan geen verzonnen klantenaantallen of getuigenissen.
+3. Klik bovenaan **"Gratis proberen"**.
+   ✅ Je komt op <http://localhost:8000/register>.
+4. Vul het demoformulier in met verzonnen gegevens en verstuur het.
+   ✅ "Bedankt, we hebben je aanvraag ontvangen." In Mailpit staat een mail "Nieuwe demo-aanvraag: …"
+   aan `sales@homeflow.test`.
+5. Herlaad de pagina en verstuur het formulier opnieuw, tot je het 6 keer hebt gedaan.
+   ✅ De zesde keer verschijnt een melding dat je het later opnieuw moet proberen (max. 5 per uur
+   per IP-adres). Het rate limit vervalt na een uur, of meteen met `docker compose exec app php artisan cache:clear`.
+6. Maak het venster smal (of gebruik de responsieve weergave in Safari).
+   ✅ Alles past zonder horizontaal scrollen.
+7. Stop de site met Ctrl+C in het tweede terminalvenster.
+
+**F. Pentest-regressies**
+
+1. Mollie-webhook zonder CSRF-token (PT-01; antwoordde vroeger `419`):
+
+   ```bash
+   curl -s -o /dev/null -w "%{http_code}\n" -X POST -d id=tr_onbekend http://localhost:8000/webhooks/mollie
+   ```
+
+   ✅ Verwacht: `200` (onbekende betalingen worden genegeerd, niet geweigerd).
+2. Lees `docs/PENTEST_REPORT.md`.
+   ✅ Geen open bevindingen met ernst Kritiek of Hoog.
+
+### 4. Negatieve tests
+
+| # | Test | ✅ Verwacht |
+| - | ---- | ---------- |
+| 1 | Inloggen als eigenaar en een verkeerde code `000000` geven | "De code voor tweestapsverificatie is ongeldig."; na 5 pogingen binnen een minuut een wachtmelding |
+| 2 | Een eigenaar zet MFA uit via een rechtstreeks `DELETE /user/two-factor-authentication`-verzoek (gedekt door `TwoFactorAuthenticationTest`) | Geweigerd: MFA blijft aan |
+| 3 | Nieuwe beheerder zonder MFA (B.2) opent <http://localhost:8000/properties> | Doorgestuurd naar **Beveiliging** |
+| 4 | Een `.html`- of `.svg`-bestand uploaden als document | Validatiefout: bestandstype niet toegestaan |
+| 5 | `curl -s -o /dev/null -w "%{http_code}\n" -X POST -H "Accept: application/json" -H "Content-Type: application/json" -d '{"name":"X"}' http://localhost:8000/api/public/demo-requests` | `422` |
+| 6 | Hetzelfde met een ingevuld verborgen veld `"website":"spam"` en verder geldige velden | `202`, maar er komt **geen** mail in Mailpit en geen record (honeypot) |
+| 7 | `curl -s -I -H "Origin: https://evil.example" http://localhost:8000/api/public/plans \| grep -i access-control-allow-origin` | Geen `https://evil.example` |
+
+### 5. Opruimen
+
+```bash
+rm -f storage/app/eicar.pdf
+```
+
+Heb je ClamAV gestart (D):
+
+```bash
+docker compose --profile clamav down
+```
+
+Reset de demodata (zet ook de herstelcodes van de demo-eigenaars terug):
+
+```bash
+make demo
+```
+
+```bash
+make down
+```
+
+Verwijder het account "HomeFlow demo" en dat van het nieuwe testaccount uit je authenticator-app
+als je ze niet meer nodig hebt.

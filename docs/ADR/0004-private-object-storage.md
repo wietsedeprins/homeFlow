@@ -49,6 +49,6 @@ autorisatie.
   hooguit enkele minuten, alleen na dezelfde policy-check. Dat vraagt een nieuwe ADR.
 - De opslag moet mee in de back-up en de restoretest (Sprint 11).
 - **Open:**
-  - malwarescan van uploads vóór grotere schaal (SECURITY.md §5);
+  - malwarescan van uploads vóór grotere schaal (SECURITY.md §5); *gebouwd in Sprint 12, ADR 0017*;
   - opruimen van bestanden die na een mislukte verwijdering achterblijven;
   - bewaartermijnen (PRODUCT_SPEC §10, punt 4).

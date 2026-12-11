@@ -25,6 +25,18 @@ final class AuditEvent
 
     public const EMAIL_CHANGED = 'auth.email_changed';
 
+    public const TWO_FACTOR_ENABLED = 'auth.two_factor_enabled';
+
+    public const TWO_FACTOR_CONFIRMED = 'auth.two_factor_confirmed';
+
+    public const TWO_FACTOR_DISABLED = 'auth.two_factor_disabled';
+
+    public const TWO_FACTOR_RECOVERY_CODES_GENERATED = 'auth.two_factor_recovery_codes_generated';
+
+    public const TWO_FACTOR_RECOVERY_CODE_USED = 'auth.two_factor_recovery_code_used';
+
+    public const TWO_FACTOR_FAILED = 'auth.two_factor_failed';
+
     public const ORGANIZATION_CREATED = 'organization.created';
 
     public const ORGANIZATION_UPDATED = 'organization.updated';
@@ -98,6 +110,10 @@ final class AuditEvent
     public const DOCUMENT_RESTORED = 'document.restored';
 
     public const DOCUMENT_PURGED = 'document.purged';
+
+    public const DOCUMENT_MALWARE_DETECTED = 'document.malware_detected';
+
+    public const DOCUMENT_SCAN_FAILED = 'document.scan_failed';
 
     public const QR_CODE_CREATED = 'qr_code.created';
 

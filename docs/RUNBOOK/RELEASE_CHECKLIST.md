@@ -1,6 +1,6 @@
 # Release-checklist
 
-**Versie:** Sprint 11 · **Datum:** 10 december 2026
+**Versie:** Sprint 12 · **Datum:** 10 december 2026
 
 Kopieer deze lijst per release naar het releaselog (bijvoorbeeld de beschrijving van de git-tag
 of een notitie) en vink af. **Een open ❌ in de blokkerende delen = niet releasen.**
@@ -8,7 +8,7 @@ of een notitie) en vink af. **Een open ❌ in de blokkerende delen = niet releas
 ## A. Code (blokkerend)
 
 - [ ] De pull request is gemerged in `main`, en de CI is groen: backend (PHP 8.3 en 8.4),
-      frontend en productie-image.
+      frontend, marketingsite en productie-image.
 - [ ] Geen open kritieke of hoge securitybevindingen (SECURITY.md §10, laatste review).
 - [ ] `composer audit` en `npm audit --audit-level=high` zijn schoon (zit in de CI).
 - [ ] Nieuwe migrations zijn backward-compatible, of de rollback is beschreven
@@ -25,6 +25,10 @@ of een notitie) en vink af. **Een open ❌ in de blokkerende delen = niet releas
 - [ ] UAT-scenario's zijn doorlopen en zonder blokkerende fouten (UAT.md). Door: ________
 - [ ] Testmail (registratie of uitnodiging) komt aan in Gmail en Outlook, niet in spam.
 - [ ] Mollie-testbetaling (test_-sleutel) activeert een abonnement via de echte webhook.
+- [ ] Malwarescan: een gewone PDF wordt binnen een minuut "Gecontroleerd"; het EICAR-testbestand
+      wordt geblokkeerd (SPRINT_TESTING, Sprint 12, deel C).
+- [ ] Een eigenaar zonder MFA moet eerst MFA instellen; aanmelden vraagt daarna de code.
+- [ ] De marketingsite op staging toont de prijzen en een demo-aanvraag komt aan.
 
 ## C. Productie (blokkerend)
 
@@ -46,7 +50,11 @@ of een notitie) en vink af. **Een open ❌ in de blokkerende delen = niet releas
       (BACKUP_RESTORE.md §4), binnen de RTO.
 - [ ] Privacy en contract: privacyverklaring, algemene voorwaarden en verwerkersovereenkomst
       voor bedrijven zijn klaar (SECURITY.md §10: "Ontbrekende privacy- en contractuele basis").
-- [ ] Prijzen en btw zijn gevalideerd met de boekhouder (ADR 0014, open punt).
+- [ ] Prijzen en btw zijn gevalideerd met de boekhouder (ADR 0014, open punt), en
+      `HOMEFLOW_PRICE_NOTE` vermeldt dat op de marketingsite.
+- [ ] `VITE_PRIVACY_URL` van de marketingsite wijst naar de privacyverklaring.
+- [ ] Een externe penetratietest op staging is uitgevoerd, of bewust uitgesteld en genoteerd
+      (PENTEST_REPORT.md §5).
 
 ## E. Na de release
 

@@ -26,6 +26,8 @@ verfijnd.
 -   email_verified_at nullable
 -   password
 -   status (`active`, `suspended`; CHECK-constraint) *(Sprint 1)*
+-   two_factor_secret, two_factor_recovery_codes nullable: versleuteld met de `APP_KEY`;
+    two_factor_confirmed_at nullable *(Sprint 12, ADR 0016)*
 -   timestamps
 
 ### organizations
@@ -243,6 +245,11 @@ Afwijking van het oorspronkelijke ontwerp: geen `asset_attribute_values` (EAV) m
 Afwijking van het oorspronkelijke ontwerp: geen polymorfe tabel `document_entity_links` maar
 expliciete foreign keys per gekoppeld object (ADR 0009).
 
+Sprint 12 (ADR 0017): `scan_status` (`pending`, `clean`, `infected`, `failed`; CHECK, standaard
+`pending`, index), `scanned_at` nullable, `scan_signature` nullable (naam van de gevonden
+malware). Alleen `clean` mag gedownload of bekeken worden. Bestaande documenten starten op
+`pending` tot `homeflow:documents-scan` ze heeft laten scannen.
+
 Sprint 8: `work_order_id` nullable, samengestelde FK (work_order_id, property_id) → work_orders
 (id, property_id), met index.
 
@@ -382,6 +389,16 @@ Logboek van back-ups en hersteltests. Monitoring leest hier de laatste geslaagde
 -   error nullable: exceptionklasse en het begin van de melding, nooit data of sleutels
 -   started_at, finished_at -- CHECK: `running` ⇔ finished_at is null
 -   Index (type, status, finished_at)
+
+### demo_requests *(Sprint 12, ADR 0018)*
+
+Demo-aanvragen van de publieke marketingsite. Persoonsgegevens van prospecten: na
+`HOMEFLOW_DEMO_REQUEST_RETENTION_DAYS` (standaard 365) verwijderd door de dagelijkse `model:prune`.
+
+-   id UUID PK, name, email, company, phone nullable, message nullable
+-   sector (`heating`, `solar`, `ventilation`, `electrical`, `charging`, `renovation`, `other`; CHECK)
+-   timestamps, index created_at
+-   Geen koppeling met organisaties of gebruikers.
 
 ## 3. Indexen
 

@@ -79,6 +79,10 @@ export interface DocumentSummary {
     mimeType: string;
     sizeBytes: number;
     isPreviewable: boolean;
+    /** False until the malware scan reported the file clean (ADR 0017). */
+    isAvailable: boolean;
+    scanStatus: 'pending' | 'clean' | 'infected' | 'failed';
+    scanStatusLabel: string;
     isImage: boolean;
     isArchived: boolean;
     uploadedAt: string;

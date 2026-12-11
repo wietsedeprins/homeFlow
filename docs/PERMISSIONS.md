@@ -154,6 +154,11 @@ krijgt **404**. Een geweigerde uitnodiging werkt ook via de mail-link niet meer.
   woningen die alleen via een bedrijf gedeeld zijn.
 - Een werkorder geeft nooit woningtoegang (CLAUDE.md, regel 10). Een technicus ziet alleen de
   werkorder, de gekoppelde installatie en de foto's en documenten van die werkorder.
+- Eigenaars en beheerders van een organisatie moeten tweestapsverificatie hebben. Zonder MFA
+  krijgen ze alleen de pagina om het in te stellen, en ze kunnen MFA niet uitschakelen
+  (ADR 0016). Andere rollen en woningeigenaars kiezen zelf.
+- Een document is pas te downloaden of te bekijken nadat de malwarescan het schoon verklaarde.
+  Tot dan krijgt wie het mag zien 423, en wie het niet mag zien 404 (ADR 0017).
 
 ## 5. Nog niet geïmplementeerd
 

@@ -62,10 +62,21 @@ function kind(document: DocumentSummary): string {
                         >Alleen eigenaars</span
                     >
                     <a
+                        v-if="document.isAvailable"
                         :href="`${base}/${document.id}/download`"
                         class="font-medium text-teal-800 underline"
                         :aria-label="`${document.title} downloaden`"
                         >Downloaden</a
+                    >
+                    <span
+                        v-else
+                        class="rounded px-1.5 py-0.5"
+                        :class="
+                            document.scanStatus === 'pending'
+                                ? 'bg-slate-100 text-slate-700'
+                                : 'bg-red-100 text-red-900'
+                        "
+                        >{{ document.scanStatusLabel }}</span
                     >
                 </span>
             </div>

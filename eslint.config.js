@@ -3,7 +3,7 @@ import pluginVue from 'eslint-plugin-vue';
 
 export default defineConfigWithVueTs(
     {
-        ignores: ['vendor', 'node_modules', 'public', 'bootstrap/ssr', 'storage'],
+        ignores: ['vendor', 'node_modules', 'public', 'bootstrap/ssr', 'storage', 'marketing/node_modules', 'marketing/dist'],
     },
     pluginVue.configs['flat/recommended'],
     vueTsConfigs.recommended,

@@ -9,6 +9,7 @@ use App\Models\Property;
 use App\Models\PropertyAccessGrant;
 use App\Models\PropertyOwnership;
 use App\Models\User;
+use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -41,7 +42,18 @@ function memberOf(
     OrganizationRole $role = OrganizationRole::Owner,
     ?User $user = null,
 ): User {
-    $user ??= User::factory()->create();
+    // Owners and admins must use two-factor authentication (ADR 0016).
+    $user ??= in_array($role, OrganizationRole::requiringTwoFactor(), true)
+        ? User::factory()->withTwoFactor()->create()
+        : User::factory()->create();
+
+    if (in_array($role, OrganizationRole::requiringTwoFactor(), true) && ! $user->hasConfirmedTwoFactor()) {
+        $user->forceFill([
+            'two_factor_secret' => encrypt(UserFactory::TEST_TWO_FACTOR_SECRET),
+            'two_factor_recovery_codes' => encrypt(json_encode(['testcode-0001', 'testcode-0002'], JSON_THROW_ON_ERROR)),
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+    }
 
     OrganizationMember::factory()
         ->for($organization)

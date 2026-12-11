@@ -3,6 +3,7 @@
 use App\Domain\Operations\BackupSettings;
 use App\Domain\Operations\Heartbeat;
 use App\Domain\Operations\Jobs\QueueHeartbeat;
+use App\Models\DemoRequest;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -33,4 +34,10 @@ Schedule::command('homeflow:backup')
     ->timezone('Europe/Brussels')
     ->when(fn () => BackupSettings::enabled())
     ->withoutOverlapping(120)
+    ->onOneServer();
+
+// Deletes demo requests older than the retention period (ADR 0018).
+Schedule::command('model:prune', ['--model' => [DemoRequest::class]])
+    ->dailyAt('03:41')
+    ->timezone('Europe/Brussels')
     ->onOneServer();

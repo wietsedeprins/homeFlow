@@ -28,6 +28,8 @@ class DocumentFactory extends Factory
             'mime_type' => 'application/pdf',
             'size_bytes' => 0,
             'checksum_sha256' => str_repeat('0', 64),
+            // Most tests are about access, not scanning: factory documents are already scanned.
+            'scan_status' => 'clean',
         ];
     }
 

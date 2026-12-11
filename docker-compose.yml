@@ -50,6 +50,16 @@ services:
         environment:
             VITE_DEV_SERVER_IN_DOCKER: 'true'
 
+    # Optional real malware scanner (ADR 0017). Start with `docker compose --profile clamav up -d`
+    # and set HOMEFLOW_MALWARE_DRIVER=clamav in .env. Needs about 2-3 GB RAM and internet for
+    # the signatures. Without it, the "fake" driver flags only the EICAR test string.
+    clamav:
+        image: clamav/clamav:1.4
+        profiles: ['clamav']
+        restart: unless-stopped
+        volumes:
+            - clamav-data:/var/lib/clamav
+
     # Catches all outgoing mail locally. Web UI: http://localhost:8025
     mailpit:
         image: axllent/mailpit:v1.27
@@ -89,5 +99,6 @@ services:
             retries: 10
 
 volumes:
+    clamav-data:
     pgsql-data:
     redis-data:

@@ -50,7 +50,7 @@ b. Gekozen organisatie in de sessie, lidmaatschap bij elke request opnieuw gecon
 - **Wachtwoordbeleid:** minimaal 12, maximaal 255 tekens. Na een wachtwoordwijziging worden
   andere sessies afgemeld (`AuthenticateSession`).
 - **MFA** (ID-007) is uitgesteld: er is nog geen platformadmin. Fortify ondersteunt TOTP;
-  inschakelen vraagt een migration en UI.
+  inschakelen vraagt een migration en UI. *Bijgewerkt in Sprint 12: zie ADR 0016.*
 
 ## Gevolgen
 

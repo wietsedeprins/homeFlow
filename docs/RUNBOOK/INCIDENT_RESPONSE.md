@@ -31,13 +31,25 @@ andere klant, een gestolen laptop met toegang.
 1. **Indammen (meteen):**
    - Draai de gelekte sleutels om: Mollie, buckets, SMTP, `HOMEFLOW_HEALTH_TOKEN`, de
      database- en Redis-wachtwoorden. Pas `.env` aan en voer `up -d` uit.
-   - Een gelekte `APP_KEY`: maak een nieuwe aan. Iedereen wordt afgemeld. Versleutelde sessies
-     worden ongeldig, maar er gaan geen data verloren: HomeFlow versleutelt geen databasevelden
-     met de `APP_KEY`.
+   - Een gelekte `APP_KEY`: maak een nieuwe aan. Iedereen wordt afgemeld en versleutelde sessies
+     worden ongeldig. Het enige databaseveld dat met de `APP_KEY` versleuteld is, is het
+     MFA-geheim met de herstelcodes (ADR 0016). Zet daarom na het wisselen MFA voor iedereen
+     terug (zie "MFA resetten" hieronder, voor alle gebruikers); iedereen stelt MFA dan opnieuw
+     in bij de volgende aanmelding.
    - Een verdacht account: zet `users.status` op `suspended`. `EnsureUserIsActive` meldt de
      gebruiker bij de volgende request af.
    - Gelekte SSH-toegang: verwijder de sleutel uit `~/.ssh/authorized_keys` en overweeg een
      nieuwe server (BACKUP_RESTORE.md §4).
+   - **MFA resetten** voor één gebruiker die zijn telefoon en herstelcodes kwijt is. Verifieer
+     eerst de identiteit buiten de app (bijvoorbeeld terugbellen op een bekend nummer, nooit
+     alleen op basis van een mail):
+
+     ```bash
+     docker compose -f docker-compose.prod.yml exec app php artisan tinker --execute "App\Models\User::where('email', 'persoon@bedrijf.be')->firstOrFail()->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])->save();"
+     ```
+
+     Is die persoon eigenaar of beheerder, dan moet hij MFA meteen opnieuw instellen. Noteer
+     de reset (wie, wanneer, hoe geverifieerd) in het incidentlog.
 2. **Bewaren:** kopieer de logs vóór ze roteren:
 
    ```bash

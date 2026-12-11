@@ -34,6 +34,7 @@ class ReleaseCheck
             $this->check('Monitoring token is set', Str::length(config()->string('homeflow.health.token', '')) >= 32, 'Zet HOMEFLOW_HEALTH_TOKEN (minstens 32 tekens).'),
             $this->check('Mail goes to a real provider', config()->string('mail.default') === 'smtp' && ! in_array($mailHost, ['', 'mailpit', 'localhost', '127.0.0.1'], true), 'Zet MAIL_HOST en de SMTP-gegevens van de mailprovider.'),
             $this->check('Mail sender is not a test address', ! str_ends_with(config()->string('mail.from.address', ''), '.test'), 'Zet MAIL_FROM_ADDRESS op een adres van je eigen domein (SPF/DKIM).'),
+            $this->check('Uploads are scanned by ClamAV', config()->string('homeflow.malware.driver') === 'clamav', 'Zet HOMEFLOW_MALWARE_DRIVER=clamav en start de clamav-service.'),
             $this->check('Billing uses Mollie', config()->string('homeflow.billing.driver') === 'mollie', 'Zet HOMEFLOW_BILLING_DRIVER=mollie.'),
             $this->check(
                 $production ? 'Mollie live key in production' : 'Mollie test key outside production',

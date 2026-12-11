@@ -142,6 +142,7 @@ const activeClass = 'bg-slate-100 text-slate-900';
                     <span v-else-if="current" class="text-sm text-slate-600">{{ current.name }}</span>
 
                     <Link href="/settings/profile" :class="navLinkClass">{{ user?.name }}</Link>
+                    <Link href="/settings/security" :class="navLinkClass">Beveiliging</Link>
                     <button type="button" :class="navLinkClass" @click="logout">Afmelden</button>
                 </div>
             </div>
